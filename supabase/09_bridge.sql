@@ -17,3 +17,12 @@ on conflict (id) do update set platform = 'shopify_admin';
 -- place_order: coupon capped so (total - cost - fees) >= settings.min_order_profit;
 --   COD refused when (total - cost - fees) < sum(suppliers.rto_fee) of the suppliers in the order
 -- settings.min_profit = 60, settings.min_order_profit = 60; suppliers.rto_fee: baapstore 99, dropplier 50, bridge 70
+
+-- ── Net-margin pricing (2026-11-29) ─────────────────────────────────────────────────────────────
+-- margin_pct is now NET profit as % of what we pay (cost + supplier fee), after every expense:
+--   price = ceil((cost + fee + greatest((cost+fee)*margin_pct/100, min_profit) + rto_fee*rto_rate/100)
+--               / (1 - (gateway_pct + ads_pct)/100))
+-- settings: gateway_pct 2.36 (gateway 2% + GST), rto_rate 25 (% of parcels assumed to come back), ads_pct 0.
+-- price_floor() = sell_price(): a manual price can only go higher.
+-- place_order: the coupon only uses order_room() above the net target; an order below target is refused.
+-- Welcome coupon switched off (promo_pct 0, catalog.js PROMO.pct 0).

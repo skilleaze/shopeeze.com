@@ -81,7 +81,9 @@
   ];
   const BEST = ['d1'];
   const FREE_OVER = 499, STD_FEE = 40, EXP_FEE = 0, COD_FEE = 49;
-  const PROMO = { code: 'SZWELCOME', pct: 10 };
+  // Welcome coupon is OFF: every price already carries only our 30% net profit, so there is no room for
+  // a blanket discount without a loss. Set pct > 0 again only after raising margin_pct to cover it.
+  const PROMO = { code: 'SZWELCOME', pct: 0 };
   const POLICY = { minDays: 6, maxDays: 10, ownMax: 5, replaceDays: 7 };
 
   const slugify = (s) => String(s).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');

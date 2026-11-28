@@ -126,7 +126,8 @@
   <section class="hb"><div class="wrap2 hb-grid">
     ${S.map(banner).join('')}
     <div class="hb-col">
-      <a class="hb-promo wine" href="${url.deals}"><em>Welcome offer</em><b>${PROMO.pct}% OFF</b><span>your first order with code <strong>${PROMO.code}</strong></span><span class="hb-pill">Shop deals ${ic('i-arrow')}</span></a>
+      ${PROMO.pct > 0 ? `<a class="hb-promo wine" href="${url.deals}"><em>Welcome offer</em><b>${PROMO.pct}% OFF</b><span>your first order with code <strong>${PROMO.code}</strong></span><span class="hb-pill">Shop deals ${ic('i-arrow')}</span></a>`
+        : `<a class="hb-promo wine" href="${url.deals}"><em>Easy returns</em><b>${POLICY.replaceDays || 7}-day replacement</b><span>Damaged or wrong item? We replace it, no questions.</span><span class="hb-pill">Shop deals ${ic('i-arrow')}</span></a>`}
       <a class="hb-promo cream" href="${url.shop}"><em>Across India</em><b>Cash on delivery</b><span>Free delivery on orders over ${fmt(C.FREE_OVER)}, to every PIN code.</span><span class="hb-pill dark">Shop everything ${ic('i-arrow')}</span></a>
     </div>
   </div></section>
