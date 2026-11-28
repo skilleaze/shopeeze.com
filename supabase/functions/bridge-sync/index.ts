@@ -30,7 +30,9 @@ const cleanHtml = (h: string) => String(h || '').replace(/<(script|style|iframe)
 
 // Dropdash will not let a product be listed below its own price + ₹120, so we always push at exactly
 // that minimum; the real cost to us (Dropdash's platform price) is the bridge price minus 120.
-const VENDOR_MARKUP: Record<string, number> = { dropdash: 120 };
+// Drpshippr is the reverse: its push dialog pre-fills the shown price, but what it actually charges us
+// ("Your cost" / basePrice) is that price + ₹120. So cost = bridge price + 120 (negative markup).
+const VENDOR_MARKUP: Record<string, number> = { dropdash: 120, drpshippr: -120 };
 function map(sp: any, run: number) {
   const mk = VENDOR_MARKUP[String(sp.vendor || '').toLowerCase()] || 0;
   const variants = (sp.variants || []).map((v: any) => ({
@@ -47,7 +49,7 @@ function map(sp: any, run: number) {
   const cost = cheapest ? cheapest.cost : null;
   return {
     id: 'br' + sp.id, supplier: 'bridge', src_id: String(sp.id), handle: sp.handle, title_src: sp.title, name: clean(sp.title),
-    cat: 'home', sub: mk ? null : (String(sp.product_type || '').trim().slice(0, 60) || null),
+    cat: 'home', sub: mk > 0 ? null : (String(sp.product_type || '').trim().replace(/^Testing Products$/i, '').slice(0, 60) || null),
     tags: String(sp.tags || '').split(',').map((x) => x.trim()).filter((x) => x && !/^DropDash\./i.test(x)).slice(0, 30),
     desc_html: cleanHtml(sp.body_html), images, variants, cost, mrp: cheapest ? cheapest.mrp : null,
     available: active && live.length > 0,
