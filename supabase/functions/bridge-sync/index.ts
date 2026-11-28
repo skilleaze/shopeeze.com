@@ -25,7 +25,7 @@ async function token(s: { id: string; base_url: string }) {
   return j.access_token as string;
 }
 
-const clean = (t: string) => String(t || '').replace(/\s+/g, ' ').replace(/\b(dropdash|vfulfill|v fulfill)\b/gi, '').trim().slice(0, 160);
+const clean = (t: string) => String(t || '').replace(/\s+/g, ' ').replace(/\b(dropdash|drpshippr|vfulfill|v fulfill)\b/gi, '').trim().slice(0, 160);
 const cleanHtml = (h: string) => String(h || '').replace(/<(script|style|iframe)[\s\S]*?<\/\1>/gi, '').replace(/<(\/?)([a-z0-9]+)\b[^>]*>/gi, (m, c, t) => (/^(p|br|ul|ol|li|b|strong|i|em|h3|h4|table|tr|td|th|tbody|thead)$/i.test(t) ? `<${c}${t.toLowerCase()}>` : ' ')).replace(/https?:\/\/\S+/g, '').trim().slice(0, 20000);
 
 // Dropdash will not let a product be listed below its own price + ₹120, so we always push at exactly
