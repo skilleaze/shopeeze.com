@@ -49,7 +49,7 @@ function map(sp: any, run: number) {
   const cost = cheapest ? cheapest.cost : null;
   return {
     id: 'br' + sp.id, supplier: 'bridge', src_id: String(sp.id), handle: sp.handle, title_src: sp.title, name: clean(sp.title),
-    cat: 'home', sub: mk > 0 ? null : (String(sp.product_type || '').trim().replace(/^Testing Products$/i, '').slice(0, 60) || null),
+    cat: 'home', sub: mk > 0 ? null : (String(sp.product_type || '').trim().replace(/^(Testing|Trending|Profitable) Products$|^Budget Picks.*|^Monsoon Arrivals$/i, '').slice(0, 60) || null),
     tags: String(sp.tags || '').split(',').map((x) => x.trim()).filter((x) => x && !/^DropDash\./i.test(x)).slice(0, 30),
     desc_html: cleanHtml(sp.body_html), images, variants, cost, mrp: cheapest ? cheapest.mrp : null,
     available: active && live.length > 0,
