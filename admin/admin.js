@@ -399,9 +399,9 @@
       <p class="muted" style="font-size:13px;margin:6px 0 10px">${bst.keys ? `Connected to ${esc(String(bst.domain || '').replace('https://', ''))} · ${bst.products || 0} products synced${bst.last_error ? ` · <span class="bad">${esc(bst.last_error)}</span>` : ''}. Paste new keys below only if you rotate them.` : 'Paste the keys of the "Shopeiz Connector" app: Shopify Dev Dashboard &gt; Apps &gt; Shopeiz Connector &gt; Settings &gt; Credentials. They are stored privately and never shown again.'}</p>
       <div class="row"><input class="in sp" id="bdom" placeholder="store.myshopify.com" value="${esc(String(bst.domain || 'https://s90xtt-q6.myshopify.com').replace('https://', ''))}"><input class="in sp" id="bcid" placeholder="Client ID" autocomplete="off"><input class="in sp" id="bsec" type="password" placeholder="Client secret" autocomplete="new-password"><button class="btn pri" id="bsave">Connect</button>${bst.keys ? '<button class="btn" id="bsync">Sync now</button>' : ''}</div>
     </div>
-    <div class="tbl"><table><tr><th>Supplier</th><th class="num">Live products</th><th>Fee / item</th><th>Enabled</th><th>Sync status</th><th></th></tr>
+    <div class="tbl"><table><tr><th>Supplier</th><th class="num">Live products</th><th>Fee / item</th><th>Return charge</th><th>Enabled</th><th>Sync status</th><th></th></tr>
     ${suppliers.map((s) => { const x = (states || []).find((y) => y.supplier === s.id); return `<tr><td><b>${esc(s.name)}</b>${s.base_url ? `<div class="muted" style="font-size:12px"><a href="${esc(s.base_url)}" target="_blank">${esc(s.base_url.replace('https://', ''))}</a></div>` : ''}<div class="muted" style="font-size:12px;max-width:360px">${esc(s.notes || '')}</div></td>
-      <td class="num">${cnt[s.id].toLocaleString('en-IN')}</td><td><input class="in" type="number" style="width:80px" data-fee="${s.id}" value="${s.fee}"></td><td><input type="checkbox" data-en="${s.id}" ${s.enabled ? 'checked' : ''}></td>
+      <td class="num">${cnt[s.id].toLocaleString('en-IN')}</td><td><input class="in" type="number" style="width:80px" data-fee="${s.id}" value="${s.fee}"></td><td><input class="in" type="number" style="width:80px" data-rto="${s.id}" value="${s.rto_fee || 0}" title="What the supplier charges us when a COD parcel is refused"></td><td><input type="checkbox" data-en="${s.id}" ${s.enabled ? 'checked' : ''}></td>
       <td>${s.base_url ? (x ? `${x.phase === 'idle' ? `Done ${x.finished_at ? ago(x.finished_at) : ''}<div class="muted" style="font-size:12px">next ${dt(x.next_at)}</div>` : `<b>Running</b>: ${esc(x.phase)} page ${x.page}`}${x.last_error ? `<div class="bad" style="font-size:12px">${esc(x.last_error)}</div>` : ''}` : 'Not synced yet') : '<span class="muted">Manual</span>'}</td>
       <td>${s.base_url ? `<button class="btn sm" data-sync="${s.id}">Sync now</button>` : ''}</td></tr>`; }).join('')}</table></div>
     <div class="row" style="margin-top:12px"><button class="btn dark" id="savesup">Save fees and switches</button><span class="muted">Saving re-prices every product.</span></div>
@@ -412,7 +412,7 @@
     $$('[data-sync]').forEach((b) => (b.onclick = async () => { try { await q(sb.rpc('sync_now', { p_supplier: b.dataset.sync })); toast('Sync starts within 2 minutes'); suppliersView(); } catch (e) { fail(e); } }));
     $('#savesup').onclick = async () => {
       try {
-        for (const s of suppliers) await q(sb.from('suppliers').update({ fee: Number($(`[data-fee="${s.id}"]`).value) || 0, enabled: $(`[data-en="${s.id}"]`).checked }).eq('id', s.id));
+        for (const s of suppliers) await q(sb.from('suppliers').update({ fee: Number($(`[data-fee="${s.id}"]`).value) || 0, rto_fee: Number($(`[data-rto="${s.id}"]`).value) || 0, enabled: $(`[data-en="${s.id}"]`).checked }).eq('id', s.id));
         const { data: n } = await q(sb.rpc('reprice_all'));
         toast(`Saved. ${n} products re-priced.`); suppliersView();
       } catch (e) { fail(e); }
@@ -425,7 +425,7 @@
     const { data: team } = await q(sb.from('admins').select('*').order('created_at'));
     const f = (k, l, t = 'number') => `<div class="f"><label>${l}</label><input class="in" id="s_${k}" type="${t}" value="${esc(s[k] == null ? '' : s[k])}"></div>`;
     $('#main').innerHTML = `<h1>Settings</h1><p class="sub">Changes reach the store within 5 minutes.</p>
-    <div class="card sec"><b>Pricing</b><div class="fgrid" style="margin-top:12px">${f('margin_pct', 'Margin on landed cost (%)')}</div><p class="muted" style="margin:8px 0 0">Price = (supplier cost + the supplier's fee per item) × (1 + margin). Example: Baapstore cost ₹100 + ₹69 fee → selling price ₹${Math.ceil(169 * (1 + Number(s.margin_pct) / 100))}. The fee is set per supplier in Suppliers.</p></div>
+    <div class="card sec"><b>Pricing</b><div class="fgrid" style="margin-top:12px">${f('margin_pct', 'Margin on landed cost (%)')}${f('min_profit', 'Minimum profit per item (₹)')}${f('min_order_profit', 'Minimum profit per order after coupons (₹)')}</div><p class="muted" style="margin:8px 0 0">Price = (supplier cost + the supplier's fee per item) × (1 + margin). Example: Baapstore cost ₹100 + ₹69 fee → selling price ₹${Math.ceil(169 * (1 + Number(s.margin_pct) / 100))}. The fee is set per supplier in Suppliers.</p><p class="muted" style="margin:6px 0 0">Loss guards: every item earns at least the minimum per item above cost + fee (a hand-set price can't go lower); a coupon is cut back so the order keeps the minimum order profit; cash on delivery is offered only when a delivered order earns at least the supplier's return charge.</p></div>
     <div class="card sec"><b>Delivery and payment</b><div class="fgrid" style="margin-top:12px">${f('free_over', 'Free delivery above (₹)')}${f('std_fee', 'Delivery fee below that (₹)')}${f('cod_fee', 'Cash on delivery fee (₹)')}${f('min_days', 'Delivery promise: from (working days)')}${f('max_days', 'Delivery promise: to (working days)')}${f('replace_days', 'Replacement window (days)')}</div></div>
     <div class="card sec"><b>Welcome offer</b><div class="fgrid" style="margin-top:12px">${f('promo_code', 'Promo code', 'text')}${f('promo_pct', 'Discount (%)')}</div><p class="muted" style="margin:8px 0 0">One use per mobile number. Leave the code empty to switch the offer off.</p></div>
     <button class="btn dark" id="ss">Save settings</button>
@@ -433,12 +433,12 @@
       ${me.role === 'owner' ? `<div class="fgrid" style="margin-top:14px"><div class="f"><label>Username or email</label><input class="in" id="ne" type="text"></div><div class="f"><label>Name</label><input class="in" id="nn"></div><div class="f"><label>Temporary password</label><input class="in" id="np2" type="text"></div></div><button class="btn" id="addu" style="margin-top:10px">Add staff login</button>` : ''}</div>
     <div class="card" style="margin-top:14px"><b>Your password</b><div class="row" style="margin-top:10px"><input class="in" id="mypw" type="password" placeholder="New password (8+ characters)"><button class="btn" id="chpw">Change</button></div></div>`;
     $('#ss').onclick = async () => {
-      const row = {}; ['margin_pct', 'free_over', 'std_fee', 'cod_fee', 'min_days', 'max_days', 'replace_days', 'promo_pct'].forEach((k) => (row[k] = Number($('#s_' + k).value)));
+      const row = {}; ['margin_pct', 'min_profit', 'min_order_profit', 'free_over', 'std_fee', 'cod_fee', 'min_days', 'max_days', 'replace_days', 'promo_pct'].forEach((k) => (row[k] = Number($('#s_' + k).value)));
       row.promo_code = $('#s_promo_code').value.trim().toUpperCase() || null; row.updated_at = new Date().toISOString();
       try {
         await q(sb.from('settings').update(row).eq('id', 1));
         let msg = 'Saved';
-        if (row.margin_pct !== Number(s.margin_pct)) { const { data: n } = await q(sb.rpc('reprice_all')); msg += `. ${n} products re-priced`; }
+        if (row.margin_pct !== Number(s.margin_pct) || row.min_profit !== Number(s.min_profit)) { const { data: n } = await q(sb.rpc('reprice_all')); msg += `. ${n} products re-priced`; }
         toast(msg); settings();
       } catch (e) { fail(e); }
     };

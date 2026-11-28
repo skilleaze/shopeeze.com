@@ -10,3 +10,10 @@ insert into suppliers (id, name, base_url, fee, enabled, cod_ok, platform, notes
   ('bridge', 'Bridge store (Dropdash & vFulfill)', null, 0, false, true, 'shopify_admin', 'Our own Shopify store.')
 on conflict (id) do update set platform = 'shopify_admin';
 -- bridge_pending(), bridge_send_now(bigint) and cron job 'bridge-orders' (every 3 min): see live database.
+
+-- 28 Nov 2026: loss guards (applied live)
+-- sell_price = greatest(ceil((cost + supplier fee) * (1 + margin)), ceil(cost + fee + settings.min_profit))
+-- price_floor(cost, supplier) = ceil(cost + fee + min_profit); a hand-set price_override never goes below it
+-- place_order: coupon capped so (total - cost - fees) >= settings.min_order_profit;
+--   COD refused when (total - cost - fees) < sum(suppliers.rto_fee) of the suppliers in the order
+-- settings.min_profit = 60, settings.min_order_profit = 60; suppliers.rto_fee: baapstore 99, dropplier 50, bridge 70
