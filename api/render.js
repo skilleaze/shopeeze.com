@@ -11,7 +11,7 @@ const { SITE, CATS, P, NAV_CATS, POLICY } = C;
 const { esc, url, fmt, bySlug, catOf, ic } = V;
 
 const SHELL = fs.readFileSync(path.join(__dirname, '..', 'templates', 'shell.html'), 'utf8');
-const VERSION = '41';
+const VERSION = '42';
 const DEFAULT_DESC = 'The art of having everything. Anything you need, in one place, at your door: kitchen, home, electronics, beauty, fashion, toys and drones. Free delivery over ₹499, cash on delivery, 7-day replacement.';
 
 function headHtml(h) {
@@ -74,7 +74,7 @@ const ORG = {
   logo: { '@type': 'ImageObject', url: SITE + '/assets/brand/shopeiz-logo.png', width: 512, height: 512 }, image: [SITE + '/assets/brand/shopeiz-share.jpg', SITE + '/assets/brand/shopeiz-logo.png'],
   slogan: 'The art of having everything.',
   description: 'Shopeiz is an online store for kitchen, home, electronics, beauty, fashion, toys and drones, delivering across India with free delivery over ₹499, cash on delivery and a 7-day replacement promise.',
-  areaServed: { '@type': 'Country', name: 'India' }, currenciesAccepted: 'INR', paymentAccepted: 'UPI, Cash on Delivery',
+  areaServed: { '@type': 'Country', name: 'India' }, currenciesAccepted: 'INR', paymentAccepted: 'UPI, Credit Card, Debit Card, Net Banking, Cash on Delivery',
   hasMerchantReturnPolicy: RETURN_POLICY,
 };
 const WEBSITE = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': SITE_ID, name: 'Shopeiz', alternateName: 'Shopeiz Online Shopping', url: SITE + '/', inLanguage: 'en-IN', publisher: { '@id': ORG_ID }, potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: SITE + '/search?q={search_term_string}' }, 'query-input': 'required name=search_term_string' } };

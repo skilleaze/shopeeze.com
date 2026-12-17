@@ -159,7 +159,7 @@
     <div>${ic('i-cash')}<p><b>Cash on delivery</b><span>Pay when it arrives</span></p></div>
     <div>${ic('i-truck')}<p><b>Free delivery over ${fmt(C.FREE_OVER)}</b><span>To every PIN code in India</span></p></div>
     <div>${ic('i-return')}<p><b>${POLICY.replaceDays}-day replacement</b><span>Damaged or wrong item? We replace it</span></p></div>
-    <div>${ic('i-lock')}<p><b>Secure UPI payment</b><span>GPay, PhonePe, Paytm and more</span></p></div>
+    <div>${ic('i-lock')}<p><b>Secure online payment</b><span>UPI, cards and netbanking</span></p></div>
   </div></section>`;
   }
 
@@ -497,7 +497,7 @@
   const HELP = {
     get delivery() { return ['Delivery', `Shopeiz delivers to every PIN code in India. Orders are packed within 1 to 3 working days and usually reach you in ${POLICY.minDays} to ${POLICY.maxDays} working days in total; items from our own stock (drones and a few others) often arrive sooner. Standard delivery is free on orders over ${fmt(C.FREE_OVER)}; below that it costs ${fmt(C.STD_FEE)}. You will get tracking details by SMS or WhatsApp once your order ships, and the expected date is shown on every product page.`]; },
     get returns() { return ['Replacements & refunds', `If an item arrives damaged, defective, incomplete or is not what you ordered, contact us within ${POLICY.replaceDays} days of delivery with photos or an unboxing video and we will send you a replacement at no cost. If a replacement is not possible we refund you in full: to your original payment method, or by UPI or bank transfer for cash-on-delivery orders. We do not accept returns for change of mind, so please check sizes and details before ordering. Orders can be cancelled free of charge until they are shipped.`]; },
-    get payment() { return ['Payment options', `Pay by cash on delivery (${fmt(C.COD_FEE)} fee) or by UPI (GPay, PhonePe, Paytm or any UPI app). For UPI orders we send a secure payment link to your mobile after you order. All prices include GST.`]; },
+    get payment() { return ['Payment options', `Pay by cash on delivery (${fmt(C.COD_FEE)} fee) or online at checkout with UPI (GPay, PhonePe, Paytm or any UPI app), debit or credit card, netbanking or wallets. Online payments are processed securely by Cashfree Payments; Shopeiz never sees or stores your card or bank details. If a payment fails, any amount debited is returned to your account by your bank, usually within 5 to 7 working days. All prices include GST.`]; },
     about: ['About Shopeiz', 'The art of having everything. Shopeiz is an online store for everything you need: kitchen and home, electronics, beauty, fashion, toys, drones and more. It is for anyone who needs something and would rather not spend the afternoon looking for it. Wide choice, fair prices, cash on delivery and reliable delivery across India.'],
     contact: ['Contact', 'Questions about an order or a product? Reply to the message you receive after ordering, or reach us via the contact details on your order confirmation, and we will get back to you within one working day.'],
   };

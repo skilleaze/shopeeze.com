@@ -122,8 +122,8 @@
         </div>
         <p class="note" style="margin:14px 0 0">${ic('i-truck')} Delivered by ${dateIn(maxDays)} (${maxDays <= 5 ? '2 to 5' : MIND + ' to ' + maxDays} working days). ${t.sub >= FREE_OVER ? 'Free delivery.' : `Delivery ${fmt(STD_FEE)}, free over ${fmt(FREE_OVER)}.`}</p></fieldset>
         <fieldset><legend><span>03</span>Payment</legend><div class="opts">
-          ${noCod.length ? `<p class="note" style="margin:0 0 6px">${ic('i-cash')} Cash on delivery isn't available for ${esc(noCod[0].t)}${noCod.length > 1 ? ` and ${noCod.length - 1} more item${noCod.length > 2 ? 's' : ''}` : ''}. Pay by UPI, or remove ${noCod.length > 1 ? 'them' : 'it'} to use cash on delivery.</p>` : opt('pay', 'cod', 'Cash on delivery', 'Pay in cash or UPI when it arrives', '+' + fmt(COD_FEE))}
-          ${opt('pay', 'upi', 'Pay by UPI', 'We send a secure payment link to your mobile right after you order', 'No fee')}
+          ${noCod.length ? `<p class="note" style="margin:0 0 6px">${ic('i-cash')} Cash on delivery isn't available for ${esc(noCod[0].t)}${noCod.length > 1 ? ` and ${noCod.length - 1} more item${noCod.length > 2 ? 's' : ''}` : ''}. Pay online, or remove ${noCod.length > 1 ? 'them' : 'it'} to use cash on delivery.</p>` : opt('pay', 'cod', 'Cash on delivery', 'Pay in cash or UPI when it arrives', '+' + fmt(COD_FEE))}
+          ${opt('pay', 'upi', 'Pay online', 'UPI, cards, netbanking or wallets, secured by Cashfree', 'No fee')}
         </div></fieldset>
       </div>
       <div class="panel sticky"><h3>Your order</h3>
@@ -136,6 +136,46 @@
     </form>
   </div>`;
   }
+  // ---- Online payment (Cashfree) ----
+  // o.pay: undefined/'checking' (asking Cashfree), 'paid', 'unpaid' (not paid yet: show Pay now), 'manual' (gateway off: we send a link)
+  function payNote(o) {
+    if (o.pay === 'paid') return `<div class="pay-note ok">${ic('i-check')} <b>Payment received.</b> Thank you! Your order is confirmed and goes to packing now.</div>`;
+    if (o.pay === 'manual') return `<div class="pay-note">${ic('i-shield')} <b>Next step:</b> we'll send a secure payment link to ${esc(o.phone)} shortly. Your order ships once payment is received.</div>`;
+    if (o.pay === 'unpaid') return `<div class="pay-note">${ic('i-shield')} <b>Payment not completed yet.</b> Your order is saved and ships once it's paid.${o.payErr ? `<br><span style="color:var(--bad)">${esc(o.payErr)}</span>` : ''}
+      <div style="margin-top:12px"><button class="btn btn-wine" type="button" data-act="paynow" ${o.payBusy ? 'disabled' : ''}>${o.payBusy ? 'Opening secure payment…' : 'Pay ' + fmt(o.total) + ' now'} ${ic('i-lock')}</button></div></div>`;
+    return `<div class="pay-note">${ic('i-shield')} Checking your payment…</div>`;
+  }
+  const doneOrder = () => { try { return JSON.parse(sessionStorage.getItem('shopeiz-order') || 'null'); } catch (e) { return null; } };
+  const keepOrder = (o) => { try { sessionStorage.setItem('shopeiz-order', JSON.stringify(o)); } catch (e) {} };
+  async function payApi(o, action) {
+    const r = await fetch(`${CFG.url}/functions/v1/cashfree-pay`, { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: o.id, phone: o.phone, action }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Online payment is unavailable right now. Please try again.');
+    return j;
+  }
+  let cfLoad = null;
+  const loadCashfree = () => cfLoad || (cfLoad = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'; sc.onload = () => ok(window.Cashfree); sc.onerror = () => { cfLoad = null; no(new Error('Could not load the payment page. Check your connection and try again.')); }; document.head.appendChild(sc); }));
+  // Opens Cashfree's payment page for the order. Resolves false when the gateway is switched off (manual link flow).
+  async function startPay(o) {
+    const j = await payApi(o, 'start');
+    if (j.paid) { o.pay = 'paid'; keepOrder(o); return 'paid'; }
+    if (j.configured === false || !j.session) { o.pay = 'manual'; keepOrder(o); return 'manual'; }
+    const Cashfree = await loadCashfree();
+    keepOrder(o);
+    Cashfree({ mode: j.mode === 'production' ? 'production' : 'sandbox' }).checkout({ paymentSessionId: j.session, redirectTarget: '_self' });
+    return 'redirect';
+  }
+  async function checkPay() {
+    const o = doneOrder();
+    if (!o || o.cod || o.pay === 'paid' || o.pay === 'manual') return;
+    try {
+      let j = await payApi(o, 'status');
+      // Cashfree can take a few seconds to confirm a UPI payment
+      for (let i = 0; i < 4 && !j.paid && j.status === 'ACTIVE' && new URLSearchParams(location.search).get('pay'); i++) { await new Promise((r) => setTimeout(r, 2500)); j = await payApi(o, 'status'); }
+      o.pay = j.paid ? 'paid' : j.configured === false ? 'manual' : 'unpaid';
+    } catch (e) { o.pay = 'unpaid'; o.payErr = e.message; }
+    keepOrder(o); renderClient();
+  }
   function vDone() {
     let o = null;
     try { o = JSON.parse(sessionStorage.getItem('shopeiz-order') || 'null'); } catch (e) {}
@@ -143,10 +183,10 @@
     return `<div class="wrap"><div class="done">
     <svg class="mono" viewBox="0 0 206.04 235.47" width="58" style="margin:0 auto 26px" aria-hidden="true"><use href="#mono"/></svg>
     <span class="eyebrow">Order ${esc(o.id)}</span>
-    <h1>Thank you, ${esc(o.name.split(' ')[0])}.</h1>
+    <h1>${!o.cod && o.pay !== 'paid' && o.pay !== 'manual' ? 'Almost done' : 'Thank you'}, ${esc(o.name.split(' ')[0])}.</h1>
     <p style="color:var(--ink-2);font-size:16px">Your order is placed and should arrive by <b>${esc(o.arrives)}</b>. We'll send updates and tracking to ${esc(o.phone)}.</p>
-    ${o.cod ? '' : `<div class="pay-note">${ic('i-shield')} <b>Next step:</b> we'll send a UPI payment link to ${esc(o.phone)} shortly. Your order ships once payment is received.</div>`}
-    <div class="panel" style="text-align:left;margin:36px 0">${o.lines.map((l) => `<div class="sum-row"><span>${esc(l.t)} × ${l.q}</span><span>${fmt(l.v)}</span></div>`).join('')}<div class="sum-row total" style="margin-bottom:0"><span>${o.cod ? 'To pay on delivery' : 'To pay by UPI'}</span><span>${fmt(o.total)}</span></div></div>
+    ${o.cod ? '' : payNote(o)}
+    <div class="panel" style="text-align:left;margin:36px 0">${o.lines.map((l) => `<div class="sum-row"><span>${esc(l.t)} × ${l.q}</span><span>${fmt(l.v)}</span></div>`).join('')}<div class="sum-row total" style="margin-bottom:0"><span>${o.cod ? 'To pay on delivery' : o.pay === 'paid' ? 'Paid online' : 'To pay online'}</span><span>${fmt(o.total)}</span></div></div>
     <div class="done-act">
       <a class="pdx-cta" href="${window.SZAUTH && window.SZAUTH.user() ? '/account/orders/' + encodeURIComponent(o.id) : '/track?code=' + encodeURIComponent(o.id) + '&phone=' + encodeURIComponent(o.phone)}">${ic('i-truck')} Track this order</a>
       <a class="pdx-cta line" href="/">Continue shopping</a>
@@ -271,6 +311,13 @@
     const a = el.dataset.act, id = el.dataset.id;
     if (a === 'opt' || a === 'sort') return;
     if (a === 'close') { closeDrawers(); return; }
+    if (a === 'paynow') {
+      const o = doneOrder(); if (!o || o.payBusy) return;
+      o.payBusy = true; o.payErr = ''; keepOrder(o); renderClient();
+      startPay(o).then((r) => { if (r !== 'redirect') { o.payBusy = false; keepOrder(o); renderClient(); } })
+        .catch((err) => { o.payBusy = false; o.payErr = err.message; keepOrder(o); renderClient(); });
+      return;
+    }
     if (a === 'menu') { e.preventDefault(); openDrawer('menu'); return; }
     if (a === 'bag') { openDrawer('bag'); return; }
     if (a === 'add') { e.preventDefault(); const pd = el.dataset.qty && pdpSnap(); addToCart(pd || readSnap(el) || fromOwn(id), el.dataset.qty ? pdpQty : 1); return; }
@@ -369,6 +416,10 @@
       try { sessionStorage.setItem('shopeiz-order', JSON.stringify(order)); } catch (err) {}
       if (live && window.SZAUTH) await window.SZAUTH.rememberAddress(co.f);
       store.cart = []; store.promo = false; save();
+      if (live && !order.cod) {
+        // the order is saved; now take the payment. Any problem lands on the confirmation page with a "Pay now" button.
+        try { if ((await startPay(order)) === 'redirect') return; } catch (err) { order.pay = 'unpaid'; order.payErr = err.message; keepOrder(order); }
+      }
       location.href = '/order-confirmed';
     }
   });
@@ -439,6 +490,7 @@
   }, { passive: true });
 
   renderClient();
+  if (VIEW === 'done') checkPay();
   if (VIEW === 'cart' || VIEW === 'checkout') refreshPrices();
   // Delivery PIN chosen in the header fills the checkout address
   if (VIEW === 'checkout') {

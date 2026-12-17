@@ -1,0 +1,11 @@
+-- ── Cashfree online payments (2026-12-17) ─────────────────────────────────────────────────────
+-- orders: pg_order_id (Cashfree order id: the Shopeiz code, then code-2… on retries), pg_payment_id, paid_at.
+-- private_config: cf_env ('off' | 'sandbox' | 'production'), cf_<env>_app_id, cf_<env>_secret. Saved only via
+--   cashfree_save(env, app_id, secret) from Admin > Settings; cashfree_set_env(env); cashfree_status() (admin only).
+-- payment_received(order, pg_order, payment, amount): service role only. Marks paid (refuses if the amount is short),
+--   moves 'new' -> 'confirmed' so bridge-store orders go to the supplier automatically, writes order_events.
+-- Edge functions (verify_jwt false):
+--   cashfree-pay     POST {code, phone, action:'start'|'status'} -> {session, mode} | {paid} | {configured:false}
+--   cashfree-webhook Cashfree notify_url; HMAC-SHA256(timestamp + raw body, client secret), base64; 401 if wrong.
+-- Storefront: "Pay online" -> place_order -> cashfree-pay start -> Cashfree checkout (redirect) -> /order-confirmed?pay=CODE
+--   which polls status and offers "Pay now" if unpaid. With cf_env 'off' the old manual payment-link flow applies.

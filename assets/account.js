@@ -112,7 +112,7 @@
           <div class="sum-row"><span>Delivery</span><span>${Number(o.ship_fee) ? fmt(Number(o.ship_fee)) : 'Free'}</span></div>
           ${Number(o.cod_fee) ? `<div class="sum-row"><span>Cash on delivery fee</span><span>${fmt(Number(o.cod_fee))}</span></div>` : ''}
           <div class="sum-row total"><span>Total</span><span>${fmt(Number(o.total))}</span></div>
-          <p class="od-pay">${o.pay_method === 'cod' ? (o.pay_status === 'paid' ? 'Paid in cash on delivery' : 'Pay in cash on delivery') : o.pay_status === 'paid' ? 'Paid by UPI' : 'UPI payment pending: we send a payment link to ' + esc(o.phone)}</p>
+          <p class="od-pay">${o.pay_method === 'cod' ? (o.pay_status === 'paid' ? 'Paid in cash on delivery' : 'Pay in cash on delivery') : o.pay_status === 'paid' ? 'Paid online' : 'Online payment pending'}</p>
         </section>
       </div>
       <div class="od-actions">
