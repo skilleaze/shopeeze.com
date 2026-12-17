@@ -40,7 +40,8 @@ async function markIfPaid(c: Cfg, o: any, pgId: string) {
   // find the successful payment id for the record
   let pay = null;
   const pr = await cf(c, `/orders/${encodeURIComponent(pgId)}/payments`);
-  if (pr.ok) { const list = await pr.json(); const ok = (list || []).find((p: any) => p.payment_status === 'SUCCESS'); pay = ok ? String(ok.cf_payment_id) : null; }
+  // cf_payment_id is longer than a JS number can hold exactly, so read it from the raw text
+  if (pr.ok) { const raw = await pr.text(); const id = raw.match(/"cf_payment_id"\s*:\s*"?(\d+)/); pay = id ? id[1] : null; }
   const done = await db('rpc/payment_received', { method: 'POST', body: JSON.stringify({ p_order: o.id, p_pg_order: pgId, p_payment: pay, p_amount: Number(j.order_amount) }) });
   return { paid: done === true, status: 'PAID' };
 }

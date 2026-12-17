@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   if (!o) { console.warn('webhook for unknown order', pgId); return new Response('ok'); }
 
   if (ev.type === 'PAYMENT_SUCCESS_WEBHOOK' && pay.payment_status === 'SUCCESS') {
-    await db('rpc/payment_received', { method: 'POST', body: JSON.stringify({ p_order: o.id, p_pg_order: pgId, p_payment: String(pay.cf_payment_id || ''), p_amount: Number(pay.payment_amount || ev.data.order.order_amount || 0) }) });
+    await db('rpc/payment_received', { method: 'POST', body: JSON.stringify({ p_order: o.id, p_pg_order: pgId, p_payment: ((raw.match(/"cf_payment_id"\s*:\s*"?(\d+)/) || [])[1]) || String(pay.cf_payment_id || ''), p_amount: Number(pay.payment_amount || ev.data.order.order_amount || 0) }) });
   } else if (ev.type === 'PAYMENT_FAILED_WEBHOOK' || ev.type === 'PAYMENT_USER_DROPPED_WEBHOOK') {
     if (o.pay_status !== 'paid') {
       await db('order_events', { method: 'POST', body: JSON.stringify({ order_id: o.id, kind: 'payment', note: `Online payment ${ev.type === 'PAYMENT_FAILED_WEBHOOK' ? 'failed' : 'abandoned'}${pay.payment_message ? ': ' + String(pay.payment_message).slice(0, 120) : ''}` }), headers: { Prefer: 'return=minimal' } });
