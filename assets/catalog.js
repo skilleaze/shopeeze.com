@@ -85,9 +85,11 @@
   // a blanket discount without a loss. Set pct > 0 again only after raising margin_pct to cover it.
   const PROMO = { code: 'SZWELCOME', pct: 0 };
   const POLICY = { minDays: 6, maxDays: 10, ownMax: 5, replaceDays: 7 };
+  // Business details shown on Contact, Privacy and Terms (needed by the payment gateway and consumer rules)
+  const BIZ = { name: 'Shopeiz', email: 'hello@shopeiz.com', phone: '+91 89717 11183', address: '', city: '', hours: 'Monday to Saturday, 10 am to 7 pm IST', updated: '17 December 2026' };
 
   const slugify = (s) => String(s).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   OWN.forEach((p) => { p.slug = p.slug || slugify(p.title); });
 
-  return { SITE, CATS, NAV_CATS, OWN, P, HERO, SLIDES, BEST, FREE_OVER, STD_FEE, EXP_FEE, COD_FEE, PROMO, POLICY, slugify };
+  return { SITE, CATS, NAV_CATS, OWN, P, HERO, SLIDES, BEST, FREE_OVER, STD_FEE, EXP_FEE, COD_FEE, PROMO, POLICY, BIZ, slugify };
 });

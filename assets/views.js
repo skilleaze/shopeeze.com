@@ -5,6 +5,7 @@
   else root.SZ = Object.assign(root.SZ || {}, factory(root.SZ));
 })(typeof self !== 'undefined' ? self : this, function (C) {
   const { CATS, P, HERO, BEST, PROMO, POLICY } = C;
+  const BIZ = C.BIZ || {};
 
   const fmt = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -499,15 +500,49 @@
     get returns() { return ['Replacements & refunds', `If an item arrives damaged, defective, incomplete or is not what you ordered, contact us within ${POLICY.replaceDays} days of delivery with photos or an unboxing video and we will send you a replacement at no cost. If a replacement is not possible we refund you in full: to your original payment method, or by UPI or bank transfer for cash-on-delivery orders. We do not accept returns for change of mind, so please check sizes and details before ordering. Orders can be cancelled free of charge until they are shipped.`]; },
     get payment() { return ['Payment options', `Pay by cash on delivery (${fmt(C.COD_FEE)} fee) or online at checkout with UPI (GPay, PhonePe, Paytm or any UPI app), debit or credit card, netbanking or wallets. Online payments are processed securely by Cashfree Payments; Shopeiz never sees or stores your card or bank details. If a payment fails, any amount debited is returned to your account by your bank, usually within 5 to 7 working days. All prices include GST.`]; },
     about: ['About Shopeiz', 'The art of having everything. Shopeiz is an online store for everything you need: kitchen and home, electronics, beauty, fashion, toys, drones and more. It is for anyone who needs something and would rather not spend the afternoon looking for it. Wide choice, fair prices, cash on delivery and reliable delivery across India.'],
-    contact: ['Contact', 'Questions about an order or a product? Reply to the message you receive after ordering, or reach us via the contact details on your order confirmation, and we will get back to you within one working day.'],
+    get contact() { return ['Contact', [
+      ['', `Questions about an order, a payment, a replacement or a product? We reply within one working day.`],
+      ['Customer support', `<b>Email:</b> <a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a><br><b>Phone / WhatsApp:</b> <a href="tel:+91${esc(String(BIZ.phone).replace(/\D/g, '').slice(-10))}">${esc(BIZ.phone)}</a><br><b>Hours:</b> ${esc(BIZ.hours)}`],
+      ...(BIZ.address ? [['Business address', `${esc(BIZ.name)}<br>${esc(BIZ.address)}`]] : []),
+      ['Track an order', `Use <a href="/track">Track your order</a> with your order number and mobile number, or open it in <a href="/account">your account</a>.`],
+      ['Grievance officer', `If you are not satisfied with how a complaint was handled, write to our grievance officer at <a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a> with "Grievance" and your order number in the subject. We acknowledge within 48 hours and resolve within one month, as set out in the Consumer Protection (E-Commerce) Rules, 2020.`],
+    ]]; },
+    get privacy() { return ['Privacy policy', [
+      ['', `This policy explains what personal information ${esc(BIZ.name)} ("Shopeiz", "we") collects when you use shopeiz.com, why we collect it and how we protect it. Last updated ${esc(BIZ.updated)}.`],
+      ['What we collect', `<b>When you order:</b> your name, mobile number, email (optional), delivery address and the items you buy. <b>When you create an account:</b> your email and a password, which is stored only in encrypted form by our login provider. <b>When you pay online:</b> payments are handled by Cashfree Payments; we receive only the payment status and a reference number, never your card, UPI PIN or bank details. <b>When you browse:</b> basic technical information such as device type, pages viewed and how you reached us (for example an ad link), used to run and improve the store.`],
+      ['How we use it', `To process, deliver and support your order; to send order updates and tracking by SMS, WhatsApp or email; to handle replacements and refunds; to prevent fraud and abuse; to meet legal, tax and accounting duties; and, only if you ask us, to send offers. We do not sell your personal information.`],
+      ['Who we share it with', `Only what each needs to do their job: the supplier and courier who pack and deliver your order (name, phone, address); Cashfree Payments for online payments; our hosting, database and messaging providers; and authorities when the law requires it. Each of them may use your information only for that purpose.`],
+      ['Cookies and local storage', `We use your browser's storage to keep your cart, wishlist and login. We may use privacy-friendly analytics to understand which pages are useful. You can clear this storage in your browser at any time; your cart will then be emptied.`],
+      ['How long we keep it', `Order and payment records are kept for as long as tax and accounting law requires (generally 8 years). Account details are kept until you ask us to delete your account. Marketing consent can be withdrawn at any time.`],
+      ['Security', `The site uses HTTPS throughout. Access to order data is limited to our team and protected by login and database access rules. No system is perfectly secure, so please keep your password private.`],
+      ['Your rights', `You can ask us to see, correct or delete your personal information, or withdraw consent, by writing to <a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a>. We reply within 30 days. Some records must be kept by law even after an account is deleted.`],
+      ['Children', `Shopeiz is meant for adults. We do not knowingly collect information from anyone under 18; if a parent believes we have, please contact us and we will delete it.`],
+      ['Changes and contact', `We may update this policy; the date above shows the latest version. Questions or complaints: ${esc(BIZ.name)}${BIZ.address ? ', ' + esc(BIZ.address) : ''}, <a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a>, ${esc(BIZ.phone)}.`],
+    ]]; },
+    get terms() { return ['Terms and conditions', [
+      ['', `These terms apply when you use shopeiz.com or buy from us. shopeiz.com is operated by ${esc(BIZ.name)}${BIZ.address ? ', ' + esc(BIZ.address) : ''}. By placing an order you agree to them. Last updated ${esc(BIZ.updated)}.`],
+      ['Products and prices', `Prices are in Indian rupees and include GST. Product photos and descriptions come from our suppliers and are shown as accurately as we can; small differences in colour or packaging can occur. If a price or listing is clearly wrong, we may cancel the order and refund you in full before it ships.`],
+      ['Orders', `An order is confirmed when you receive an order number. Cash-on-delivery orders may be confirmed by phone first. We may refuse or cancel an order, for example if an item is out of stock, the address cannot be served, or we suspect fraud; any amount paid is then refunded in full.`],
+      ['Payment', `You can pay by cash on delivery (a fee of ${fmt(C.COD_FEE)} applies) or online with UPI, cards, netbanking or wallets through Cashfree Payments. An online order is processed once the payment is confirmed. If money is debited but the payment fails, it is returned to your account automatically, usually within 5 to 7 working days.`],
+      ['Delivery', `We deliver across India, usually within ${POLICY.minDays} to ${POLICY.maxDays} working days. Delivery is free on orders over ${fmt(C.FREE_OVER)}; below that it costs ${fmt(C.STD_FEE)}. Dates shown are estimates. See <a href="/help/delivery">Delivery</a>.`],
+      ['Cancellations', `You can cancel free of charge before the order is handed to the courier: contact us with your order number. Prepaid orders cancelled in time are refunded in full to the original payment method within 5 to 7 working days. Refusing a cash-on-delivery parcel at the door is not a cancellation; repeated refusals may lead us to stop offering cash on delivery to that number.`],
+      ['Replacements and refunds', `If an item arrives damaged, defective, incomplete or different from what you ordered, contact us within ${POLICY.replaceDays} days of delivery with photos or an unboxing video. We replace it at no cost or, if that is not possible, refund you in full. Refunds go to the original payment method (or by UPI or bank transfer for cash-on-delivery orders) within 5 to 7 working days of approval. See <a href="/help/returns">Replacements &amp; refunds</a>.`],
+      ['Your account', `Keep your login details private; you are responsible for orders placed from your account. Please give a correct name, phone number and address so we can deliver.`],
+      ['Use of the site', `Do not misuse the site: no fraudulent orders, scraping, attempts to break security, or reselling of content. All site content, logos and design belong to Shopeiz or its licensors.`],
+      ['Liability', `We are responsible for delivering the products you order as described, and for the remedies set out above. We are not liable for losses that were not foreseeable, or for delays caused by events outside our control such as strikes, floods or courier outages. Nothing in these terms limits your rights under the Consumer Protection Act, 2019.`],
+      ['Law and disputes', `These terms are governed by the laws of India. Please contact us first so we can try to resolve any issue; otherwise disputes fall under the jurisdiction of ${BIZ.city ? 'the courts of ' + esc(BIZ.city) : 'the competent courts in India'}, without affecting your right to approach a consumer commission.`],
+      ['Contact', `${esc(BIZ.name)}${BIZ.address ? ', ' + esc(BIZ.address) : ''} · <a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a> · ${esc(BIZ.phone)}`],
+    ]]; },
   };
+  const helpText = (h) => (Array.isArray(h[1]) ? h[1].map((x) => x[1]).join(' ') : h[1]).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   function vHelp(k) {
     const h = HELP[k];
+    if (Array.isArray(h[1])) return `<div class="wrap"><div class="page-head">${crumbs([['Home', '/'], [h[0]]])}<h1>${h[0]}</h1></div><div class="legal">${h[1].map(([t, b]) => `${t ? `<h2>${t}</h2>` : ''}<p>${b}</p>`).join('')}</div></div>`;
     return `<div class="wrap"><div class="page-head">${crumbs([['Home', '/'], [h[0]]])}<h1>${h[0]}</h1></div><p style="max-width:680px;font-size:17px;color:var(--ink-2);padding:36px 0 120px;margin:0">${h[1]}</p></div>`;
   }
   function vNotFound() {
     return `<div class="wrap"><div class="empty" style="padding:110px 0 130px"><span class="eyebrow">Page not found</span><h2 style="margin-top:14px">We couldn't find that page.</h2><p style="margin-bottom:26px">It may have moved. Everything you need is still one search away.</p><a class="btn btn-dark" href="${url.shop}">Shop all</a></div></div>`;
   }
 
-  return { fmt, esc, ic, byId, bySlug, catOf, off, dateIn, daysOf, deliveryText, imgUrl, snap, url, media, stars, priceHtml, card, gridOf, crumbs, vHome, vList, listData, listView, searchList, suggest, PAGE_SIZE, vProduct, overview, faqs, specList, starRow, vHelp, HELP, vNotFound };
+  return { fmt, esc, ic, byId, bySlug, catOf, off, dateIn, daysOf, deliveryText, imgUrl, snap, url, media, stars, priceHtml, card, gridOf, crumbs, vHome, vList, listData, listView, searchList, suggest, PAGE_SIZE, vProduct, overview, faqs, specList, starRow, vHelp, HELP, helpText, vNotFound };
 });
