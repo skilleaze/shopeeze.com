@@ -66,7 +66,7 @@
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; paintInstall(); });
   window.addEventListener('appinstalled', () => { deferredPrompt = null; paintInstall(); toast('Shopeiz Admin added to your home screen'); });
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch(() => {}));
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin' }).catch(() => {}));
   function canInstall() { return !isStandalone() && (deferredPrompt || isIOS() || /android/i.test(navigator.userAgent)); }
   function paintInstall() {
     const on = canInstall();

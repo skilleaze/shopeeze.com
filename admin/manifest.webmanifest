@@ -2,20 +2,53 @@
   "name": "Shopeiz Admin",
   "short_name": "Shopeiz Admin",
   "description": "Manage Shopeiz orders, delivery, products and reviews.",
-  "id": "/admin/",
-  "start_url": "/admin/#dashboard",
-  "scope": "/admin/",
+  "id": "/admin",
+  "start_url": "/admin#dashboard",
+  "scope": "/admin",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#6D001A",
   "theme_color": "#6D001A",
   "icons": [
-    { "src": "/admin/icons/admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/admin/icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/admin/icons/admin-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/admin/icons/admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/admin/icons/admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/admin/icons/admin-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Orders", "url": "/admin/#orders", "icons": [{ "src": "/admin/icons/admin-192.png", "sizes": "192x192" }] },
-    { "name": "Delivery", "url": "/admin/#delivery", "icons": [{ "src": "/admin/icons/admin-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Orders",
+      "url": "/admin#orders",
+      "icons": [
+        {
+          "src": "/admin/icons/admin-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Delivery",
+      "url": "/admin#delivery",
+      "icons": [
+        {
+          "src": "/admin/icons/admin-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }
