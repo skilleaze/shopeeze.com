@@ -60,33 +60,89 @@
     };
   }
 
+  /* ---------- install as app ---------- */
+  let deferredPrompt = null;
+  const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; paintInstall(); });
+  window.addEventListener('appinstalled', () => { deferredPrompt = null; paintInstall(); toast('Shopeiz Admin added to your home screen'); });
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch(() => {}));
+  function canInstall() { return !isStandalone() && (deferredPrompt || isIOS() || /android/i.test(navigator.userAgent)); }
+  function paintInstall() {
+    const on = canInstall();
+    $$('#instTop,#instSide,.inst').forEach((b) => b.classList.toggle('on', !!on));
+    const side = $('#instSide'); if (side) side.style.display = isStandalone() ? 'none' : '';
+    const bn = $('#ibanner'); if (bn) bn.classList.toggle('on', !!on && innerWidth <= 900 && !(() => { try { return localStorage.getItem('szInstHide'); } catch (x) { return null; } })());
+  }
+  async function installApp() {
+    $('#side') && $('#side').classList.remove('on');
+    if (deferredPrompt) { deferredPrompt.prompt(); const r = await deferredPrompt.userChoice; deferredPrompt = null; paintInstall(); if (r.outcome !== 'accepted') toast('You can install it any time from the menu'); return; }
+    const ios = isIOS();
+    const box = $('#ibox');
+    box.innerHTML = `<div class="sheet"><div class="row" style="gap:14px"><img class="ic" src="/admin/icons/admin-192.png" alt=""><div><b style="font-size:17px">Add Shopeiz Admin to your home screen</b><div class="muted">Opens full screen like an app, with its own icon.</div></div></div>
+      ${ios ? `<ol><li>Tap the <b>Share</b> button <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg> in Safari's toolbar.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol><p class="muted" style="margin:-6px 0 14px;font-size:12px">On iPhone this only works in Safari. In Chrome, use its Share menu the same way.</p>`
+        : `<ol><li>Tap the <b>⋮</b> menu at the top right of Chrome.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Tap <b>Install</b>.</li></ol>`}
+      <button class="btn pri" style="width:100%" id="iok">Got it</button></div>`;
+    box.classList.add('on');
+    box.onclick = (e) => { if (e.target === box || e.target.id === 'iok') box.classList.remove('on'); };
+  }
+  function installBanner() {
+    return `<div class="ibanner" id="ibanner"><img src="/admin/icons/admin-192.png" alt=""><div style="flex:1;min-width:0"><b>Get the Shopeiz Admin app</b><div class="muted" style="font-size:12px">Add it to your home screen for one-tap access.</div></div><button class="btn pri sm" data-inst>Install</button><button class="btn sm" data-insthide aria-label="Hide">✕</button></div>`;
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-inst]')) { e.preventDefault(); installApp(); }
+    if (e.target.closest('[data-insthide]')) { try { localStorage.setItem('szInstHide', '1'); } catch (x) {}; paintInstall(); }
+  });
+
   /* ---------- shell ---------- */
   const NAV = [['dashboard', 'Dashboard'], ['orders', 'Orders'], ['delivery', 'Delivery'], ['products', 'Products'], ['reviews', 'Reviews'], ['suppliers', 'Suppliers & sync'], ['settings', 'Settings']];
   function shell() {
-    root.innerHTML = `<div class="mtop"><button class="btn sm" id="mb">Menu</button><span class="wm">Shopeiz</span></div>
+    const IC = {
+      menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+      dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+      orders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
+      delivery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+      products: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>',
+      more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+      dl: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+    };
+    const TABS = [['dashboard', 'Home'], ['orders', 'Orders'], ['delivery', 'Delivery'], ['products', 'Products']];
+    root.innerHTML = `<div class="mtop"><button class="ib" id="mb" aria-label="Menu">${IC.menu}</button><h2 id="mtitle">Dashboard</h2><button class="inst" id="instTop">${IC.dl} Install app</button></div>
+    <nav class="tabbar">${TABS.map(([k, l]) => `<a href="#${k}" data-tab="${k}">${IC[k]}<span>${l}</span>${k === 'orders' ? '<i class="dot" id="newdot" style="display:none"></i>' : ''}</a>`).join('')}<a href="#" id="tabmore" data-tab="more">${IC.more}<span>More</span></a></nav>
+    <div class="ibox" id="ibox"></div>
     <div class="app"><aside id="side"><div class="brand"><span class="wm">Shopeiz</span><small>Admin</small></div>
       ${NAV.map(([k, l]) => `<a class="nav" href="#${k}" data-nav="${k}">${l}${k === 'orders' ? '<span class="pill" id="newpill" style="display:none"></span>' : k === 'reviews' ? '<span class="pill" id="rvpill" style="display:none"></span>' : ''}</a>`).join('')}
       <a class="nav" href="/" target="_blank">View store ↗</a>
+      <a class="nav inst" href="#" id="instSide">Add to home screen</a>
       <div class="foot">${esc(me.email || '')}<br><a href="#" id="logout">Sign out</a></div></aside>
       <main id="main"></main></div>
     <div class="scrim" id="scrim"></div><div class="drawer" id="drawer"></div>`;
     $('#logout').onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); location.hash = ''; boot(); };
     $('#mb').onclick = () => $('#side').classList.toggle('on');
+    $('#tabmore').onclick = (e) => { e.preventDefault(); $('#side').classList.toggle('on'); };
+    $('#main').addEventListener('click', (e) => { if ($('#side').classList.contains('on') && innerWidth <= 900) $('#side').classList.remove('on'); });
+    $$('#instTop,#instSide').forEach((b) => b.onclick = (e) => { e.preventDefault(); installApp(); });
+    paintInstall();
     $('#scrim').onclick = closeDrawer;
     window.addEventListener('hashchange', () => go(location.hash.slice(1)));
   }
   function go(v) {
     view = NAV.find((n) => n[0] === v) ? v : 'dashboard';
     $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === view));
+    $$('[data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === view || (a.dataset.tab === 'more' && !['dashboard', 'orders', 'delivery', 'products'].includes(view))));
+    const mt = $('#mtitle'); if (mt) mt.textContent = (NAV.find((n) => n[0] === view) || [, ''])[1];
+    window.scrollTo(0, 0);
     $('#side').classList.remove('on');
     const fn = { dashboard, orders, delivery, products, reviews, suppliersView, settings }[view === 'suppliers' ? 'suppliersView' : view];
     $('#main').innerHTML = '<div class="empty">Loading…</div>';
-    fn().catch(fail);
+    fn().then(paintInstall, fail);
   }
   async function pollNew() {
     const { count } = await sb.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'new');
     newCount = count || 0;
     const p = $('#newpill'); if (p) { p.textContent = newCount; p.style.display = newCount ? '' : 'none'; }
+    const nd = $('#newdot'); if (nd) { nd.textContent = newCount; nd.style.display = newCount ? '' : 'none'; }
+    if (navigator.setAppBadge) { try { newCount ? navigator.setAppBadge(newCount) : navigator.clearAppBadge(); } catch (e) {} }
     document.title = (newCount ? `(${newCount}) ` : '') + 'Shopeiz Admin';
     const { count: rc } = await sb.from('reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending');
     const rp = $('#rvpill'); if (rp) { rp.textContent = rc || ''; rp.style.display = rc ? '' : 'none'; }
