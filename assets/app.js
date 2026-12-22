@@ -335,6 +335,7 @@
     if (a === 'zoom') { lbOpen(Number(el.dataset.k)); return; }
     if (a === 'lbclose') { $('#lb').hidden = true; document.body.style.overflow = ''; return; }
     if (a === 'lbnav') { lbOpen(lbK + Number(el.dataset.d)); return; }
+    if (a === 'rvmore') { document.querySelectorAll('[data-more]').forEach((x) => (x.hidden = false)); el.remove(); return; }
     if (a === 'rvopen') { const f = $('[data-form="review"]'); f.hidden = false; f.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (a === 'pvar') {
       $$('.vars button').forEach((b) => b.classList.toggle('on', b === el));

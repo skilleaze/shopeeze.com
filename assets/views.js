@@ -366,7 +366,7 @@
   const rvImg = (u, w) => String(u).replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + `?width=${w}&height=${w}&resize=cover&quality=70`;
   function reviewsHtml(p) {
     const r = p.reviewData || { count: 0, items: [] };
-    const n = Number(r.count || 0), avg = Number(r.avg || 0), dist = r.dist || {};
+    const n = Number(r.count || 0), avg = Number(r.avg || 0), dist = r.dist || {}, ext = r.ext;
     const bars = [5, 4, 3, 2, 1].map((k) => { const c = Number(dist[k] || 0); return `<div class="rbar"><span>${k} ${ic('i-star', 'i s')}</span><i><b style="width:${n ? (c / n) * 100 : 0}%"></b></i><em>${c}</em></div>`; }).join('');
     const list = (r.items || []).map((x) => `<article class="rv">
       <div class="rv-top">${starRow(x.rating)}${x.verified ? '<span class="vb">Verified buyer</span>' : ''}</div>
@@ -381,7 +381,7 @@
       ${pics.length ? `<div class="rv-photos"><b>Customer photos</b><div>${pics.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(rvImg(u, 240))}" alt="Customer photo" loading="lazy"></a>`).join('')}</div></div>` : ''}
       <div class="rv-grid">
         <div class="rv-sum">
-          ${n ? `<div class="big">${avg.toFixed(1)}</div>${starRow(avg, 'lg')}<p>Based on ${n} review${n === 1 ? '' : 's'}</p>${bars}` : `<div class="big">–</div>${starRow(0, 'lg')}<p>No reviews yet. Bought this? Be the first to share what you think.</p>`}
+          ${n ? `<div class="big">${avg.toFixed(1)}</div>${starRow(avg, 'lg')}<p>Based on ${n} review${n === 1 ? '' : 's'}</p>${bars}` : (ext ? `<p>No Shopeiz reviews yet. Bought this from us? Be the first to share what you think.</p>` : `<div class="big">–</div>${starRow(0, 'lg')}<p>No reviews yet. Bought this? Be the first to share what you think.</p>`)}
           <button class="btn btn-dark btn-block" data-act="rvopen" style="margin-top:22px">Write a review</button>
         </div>
         <div>
@@ -400,10 +400,30 @@
             <button class="btn btn-wine" type="submit">Submit review</button>
             <p class="note">Reviews are checked by our team before they appear.</p>
           </form>
-          <div class="rv-list">${list || (n ? '' : '<p class="muted-p">Honest reviews from real customers will appear here.</p>')}</div>
+          <div class="rv-list">${list || (n || ext ? '' : '<p class="muted-p">Honest reviews from real customers will appear here.</p>')}</div>
         </div>
       </div>
+      ${extHtml(ext)}
     </div></section>`;
+  }
+  function extHtml(e) {
+    if (!e || !Number(e.count)) return '';
+    const n = Number(e.count), avg = Number(e.avg || 0), dist = e.dist || {}, items = e.items || [];
+    const got = Object.values(dist).reduce((a, b) => a + Number(b), 0) || n;
+    const bars = [5, 4, 3, 2, 1].map((k) => { const c = Number(dist[k] || 0); return `<div class="rbar"><span>${k} ${ic('i-star', 'i s')}</span><i><b style="width:${(c / got) * 100}%"></b></i><em>${c}</em></div>`; }).join('');
+    const one = (x, i) => `<article class="rv"${i >= 6 ? ' data-more hidden' : ''}>
+      <div class="rv-top">${starRow(x.rating)}<span class="rv-ext">Reviewed on another store</span></div>
+      ${x.title ? `<h4>${esc(x.title)}</h4>` : ''}<p>${esc(x.body)}</p>
+      <div class="rv-by">${esc(x.name)} · ${new Date(x.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+    </article>`;
+    return `<div class="rv-grid rv-extwrap">
+        <div class="rv-sum">
+          <p class="rv-extnote">Ratings for this same product on another store</p>
+          <div class="big">${avg.toFixed(1)}</div>${starRow(avg, 'lg')}<p>Based on ${n} review${n === 1 ? '' : 's'}</p>${bars}
+        </div>
+        <div><div class="rv-list">${items.map(one).join('')}</div>
+        ${items.length > 6 ? `<button class="btn btn-block" data-act="rvmore">Show all ${items.length} reviews</button>` : ''}</div>
+      </div>`;
   }
   function vProduct(p, ctx = {}) {
     const c = catOf(p);
@@ -420,6 +440,7 @@
     const fam = (p.family || []).slice(0, 10);
     const desc = p.desc_html ? `<div class="rich">${p.desc_html}</div>` : `<p>${esc(p.desc || '')}</p>`;
     const n = Number((p.reviewData && p.reviewData.count) || p.reviews || 0), avg = Number((p.reviewData && p.reviewData.avg) || p.rating || 0);
+    const xr = p.reviewData && p.reviewData.ext; const xn = xr ? Number(xr.count) : 0, xa = xr ? Number(xr.avg || 0) : 0;
     const sizeLike = vars.every((v) => /^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]xl|free ?size|\d{1,2}(\.\d)?|uk ?\d+|\d+\s*(cm|in|inch|ml|l|kg|g))$/i.test(v.title.trim()));
     return `<div class="wrap2 pdx">
     ${crumbs([['Home', '/'], [c.label, url.cat(c.id)], ...(p.sub ? [[p.sub.replace(/-/g, ' ')]] : []), [p.title]])}
@@ -440,7 +461,7 @@
       <div class="pdx-info">
         <a class="pdx-brand" href="${url.cat(c.id)}">${esc(c.label)} ${ic('i-down', 'i rot')}</a>
         <h1>${esc(p.title)}</h1>
-        <a class="pdx-rate" href="#reviews">${n ? `<b>${avg.toFixed(1)}</b>${starRow(avg)}<u>${n} Rating${n === 1 ? '' : 's'}</u>` : `${starRow(0)}<u>Be the first to rate</u>`}</a>
+        <a class="pdx-rate" href="#reviews">${n ? `<b>${avg.toFixed(1)}</b>${starRow(avg)}<u>${n} Rating${n === 1 ? '' : 's'}</u>` : xn ? `<b>${xa.toFixed(1)}</b>${starRow(xa)}<u>${xn} Rating${xn === 1 ? '' : 's'}</u><small class="rv-ext">on another store</small>` : `${starRow(0)}<u>Be the first to rate</u>`}</a>
         <div id="pprice" class="pdx-price"><span class="pc-cur">₹</span><strong>${Math.round(price).toLocaleString('en-IN')}</strong>${p.was ? `<s>₹${Math.round(p.was).toLocaleString('en-IN')}</s><em>${off(vp)}% Off</em>` : ''}</div>
         <p class="pdx-tax">Inclusive of all taxes${soldOut ? '' : p.cod === false ? ' · Prepaid by UPI only' : ' · Cash on delivery available'}</p>
         ${!soldOut && codePrice(price) ? `<div class="pdx-offers"><h3>${ic('i-tag')} Offers</h3>
