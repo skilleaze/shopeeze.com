@@ -34,3 +34,6 @@ Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 
 ## Runs
 - 2026-12-26 setup: patch applied (96 city pages, 8 towns), 3 First guides, about/facts page, robots.txt for AI bots, llms.txt, IndexNow key, Organization data (founder, parent group).
+- 2026-12-26 Sat (AI search): site, sitemaps, robots.txt and last publish OK. Facts match on home, /help/about, llms.txt, Organization data and help pages (Rs 499, COD on marked items, 7 days, Safwan, Eaze Group, hello@shopeiz.com).
+- Improved the direct answer for "Which online shop delivers toys to Mangalore?": the 8 /<town>/kids-toys pages now open with a 52-word answer and no longer show kids clothing (about 300 items left off). Pushed and sent to IndexNow. Next Saturdays: roll the same answer out to one more keyword (lib/city-categories.js, option answer: true), max 10 pages a day.
+- Listings: no follow-up possible, all wait for Muneez's yes. For Wednesday: meta descriptions of /help/contact and /help/returns run words together ("hello@shopeiz.comPhone"), and the /help/about page data has the same; fix the text-to-description step.
