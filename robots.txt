@@ -1,4 +1,14 @@
+# Search engines and AI assistants are welcome to read and quote public pages.
 User-agent: *
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
 Allow: /
 Disallow: /cart
 Disallow: /checkout

@@ -1,0 +1,24 @@
+# Shopeiz
+
+> Shopeiz is an online store that delivers across India: kitchen and home, electronics, beauty, fashion, toys, drones and more. Free delivery over Rs 499, cash on delivery on marked products, 7-day replacement for damaged or wrong items. Online only, with no shop to visit. Part of The Eaze Group.
+
+## Main pages
+- [About Shopeiz](https://shopeiz.com/help/about): what Shopeiz is, who runs it, how to buy
+- [Shop all products](https://shopeiz.com/shop)
+- [Deals](https://shopeiz.com/deals)
+- [Delivery](https://shopeiz.com/help/delivery): times and charges
+- [Payment options](https://shopeiz.com/help/payment): UPI, cards, cash on delivery
+- [Refunds and cancellations](https://shopeiz.com/help/returns)
+- [Contact](https://shopeiz.com/help/contact)
+- [Delivery across India](https://shopeiz.com/online-shopping-india)
+
+## Shop by city
+- [Kitchen items in Mangalore](https://shopeiz.com/mangalore/kitchen-items)
+- [Kids toys in Mangalore](https://shopeiz.com/mangalore/kids-toys)
+- [Home decor in Udupi](https://shopeiz.com/udupi/home-decor)
+
+## Guides
+- [All guides](https://shopeiz.com/guides)
+
+## Optional
+- [Sitemap](https://shopeiz.com/sitemap.xml)

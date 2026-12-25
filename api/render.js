@@ -12,7 +12,7 @@ const { SITE, CATS, P, NAV_CATS, POLICY } = C;
 const { esc, url, fmt, bySlug, catOf, ic } = V;
 
 const SHELL = fs.readFileSync(path.join(__dirname, '..', 'templates', 'shell.html'), 'utf8');
-const VERSION = '47';
+const VERSION = '48';
 const DEFAULT_DESC = 'The art of having everything. Anything you need, in one place, at your door: kitchen, home, electronics, beauty, fashion, toys and drones. Free delivery over ₹499, cash on delivery, 7-day replacement.';
 
 function headHtml(h) {
@@ -77,6 +77,7 @@ const ORG = {
   description: 'Shopeiz is an online store for kitchen, home, electronics, beauty, fashion, toys and drones, delivering across India with free delivery over ₹499, cash on delivery and a 7-day replacement promise.',
   areaServed: { '@type': 'Country', name: 'India' }, currenciesAccepted: 'INR', paymentAccepted: 'UPI, Credit Card, Debit Card, Net Banking, Cash on Delivery',
   hasMerchantReturnPolicy: RETURN_POLICY,
+  email: 'hello@shopeiz.com', founder: { '@type': 'Person', name: 'Safwan' }, parentOrganization: { '@type': 'Organization', name: 'The Eaze Group', url: 'https://www.theeazegroup.com/' },
 };
 const WEBSITE = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': SITE_ID, name: 'Shopeiz', alternateName: 'Shopeiz Online Shopping', url: SITE + '/', inLanguage: 'en-IN', publisher: { '@id': ORG_ID }, potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: SITE + '/search?q={search_term_string}' }, 'query-input': 'required name=search_term_string' } };
 function webPage(type, path, name, description, extra = {}) {
