@@ -6,6 +6,7 @@ const path = require('path');
 const C = require('../assets/catalog.js');
 const V = require('../assets/views.js');
 const L = require('../lib/locations.js');
+const CC = require('../lib/city-categories.js');
 const S = require('../lib/store.js');
 const { SITE, CATS, P, NAV_CATS, POLICY } = C;
 const { esc, url, fmt, bySlug, catOf, ic } = V;
@@ -188,6 +189,7 @@ async function route(pathname, query) {
     const res = L.placePage(a.slice('online-shopping-in-'.length));
     if (res) return res;
   }
+  if (b && !parts[2]) return CC.page(a, b); // /mangalore/kids-toys
   return null;
 }
 
@@ -197,7 +199,7 @@ const productUrls = () => P.filter((p) => p.available !== false).map((p) => ({ l
 function sitemapIndex() {
   const n = Math.ceil(L.allPlaceUrls().length / CHUNK);
   const np = Math.max(1, Math.ceil(productUrls().length / CHUNK));
-  const files = ['/sitemaps/pages.xml', ...Array.from({ length: np }, (_, i) => `/sitemaps/products-${i + 1}.xml`), ...Array.from({ length: n }, (_, i) => `/sitemaps/places-${i + 1}.xml`)];
+  const files = ['/sitemaps/pages.xml', '/sitemaps/city-products.xml', ...Array.from({ length: np }, (_, i) => `/sitemaps/products-${i + 1}.xml`), ...Array.from({ length: n }, (_, i) => `/sitemaps/places-${i + 1}.xml`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${files.map((f) => `<sitemap><loc>${SITE}${f}</loc></sitemap>`).join('\n')}\n</sitemapindex>`;
 }
 const xmlEsc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -211,6 +213,7 @@ function sitemap(file) {
     cats.forEach((c) => { const n = Math.ceil(P.filter((p) => p.cat === c.id).length / V.PAGE_SIZE); for (let i = 1; i <= n; i++) catPages.push(url.cat(c.id) + (i > 1 ? '?page=' + i : '')); });
     return urlset(['/', url.shop, url.deals, ...catPages, ...Object.keys(V.HELP).map(url.help), url.india]);
   }
+  if (file === 'city-products.xml') return urlset(CC.allUrls());
   let m = /^products-(\d+)\.xml$/.exec(file);
   if (m) {
     const i = Number(m[1]) - 1;
