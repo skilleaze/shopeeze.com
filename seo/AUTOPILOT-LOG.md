@@ -17,6 +17,8 @@ Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 - IndexNow key file: /0f79f92bd69899532209cac5f4499c7d.txt. Send changed URLs to https://api.indexnow.org/indexnow with host shopeiz.com and that key.
 - AI files: /robots.txt opens to AI bots, /llms.txt, facts page /help/about.
 - Social: Posteeze business SHOPEIZ (Instagram, Facebook, YouTube) has posts queued to 31 Dec 2026. Weekly Sunday planning needs Muneez's yes on the first week.
+- Local test: `node -e` that requires api/render.js and calls it with a fake req {url, method:'GET', headers:{host:'shopeiz.com'}, query:{}} and a res with setHeader/getHeader/end; it loads real products from Supabase. Check status, <title>, one <h1>, no "undefined".
+- Google Search Console and Bing: not set up yet. The Chrome on Muneez's Mac is signed in only as sketcheaze@gmail.com, which has no Search Console sites; waiting for Muneez to sign in with the account that owns muneezahmed.com (or the Skilleaze Google account).
 - seo/ is in .vercelignore, so these files are not published.
 
 ## AI test questions (ask monthly in ChatGPT, Claude, Gemini, Copilot, Perplexity)
