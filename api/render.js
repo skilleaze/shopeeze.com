@@ -12,7 +12,7 @@ const { SITE, CATS, P, NAV_CATS, POLICY } = C;
 const { esc, url, fmt, bySlug, catOf, ic } = V;
 
 const SHELL = fs.readFileSync(path.join(__dirname, '..', 'templates', 'shell.html'), 'utf8');
-const VERSION = '48';
+const VERSION = '49';
 const DEFAULT_DESC = 'The art of having everything. Anything you need, in one place, at your door: kitchen, home, electronics, beauty, fashion, toys and drones. Free delivery over ₹499, cash on delivery, 7-day replacement.';
 
 function headHtml(h) {
@@ -123,6 +123,68 @@ function productLd(p) {
   return o;
 }
 
+/* ---------- Product SEO titles and descriptions (unique, short) ---------- */
+const cut = (s, n) => { s = String(s).replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const t = s.slice(0, n + 1); const i = t.lastIndexOf(' '); return (i > n * 0.6 ? t.slice(0, i) : s.slice(0, n)).replace(/[\s,;:|\-–&(/]+$/, ''); };
+const clean = (t) => String(t).replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const coreName = (t) => { const s = clean(t); const a = s.split(/\s+\|\s+/)[0]; return a.length >= 12 ? a : s; };
+const SUF = ' | Shopeiz', MAX = 65 - SUF.length;
+const words = (s) => clean(s).replace(/[()|,\[\]]/g, ' ').split(/\s+/).filter((w) => /[a-z0-9]/i.test(w));
+function buildTitles(P) {
+  const groups = new Map(), base = new Map();
+  for (const p of P) { const b = cut(coreName(p.title), MAX); base.set(p.slug, b); const k = b.toLowerCase(); (groups.get(k) || groups.set(k, []).get(k)).push(p); }
+  const out = new Map();
+  for (const ps of groups.values()) {
+    if (ps.length === 1) { out.set(ps[0].slug, base.get(ps[0].slug) + SUF); continue; }
+    const ws = ps.map((p) => words(p.title));
+    const common = ws.map((w) => new Set(w.map((x) => x.toLowerCase()))).reduce((a, s) => new Set([...a].filter((x) => s.has(x))));
+    ps.forEach((p, i) => {
+      const diff = ws[i].filter((w) => !common.has(w.toLowerCase()));
+      const tail = cut(diff.join(' '), 24);
+      out.set(p.slug, (tail ? cut(coreName(p.title), MAX - tail.length - 3) + ' - ' + tail : base.get(p.slug)) + SUF);
+    });
+  }
+  // second pass: separate what still collides using the slug words that differ (sizes, colours)
+  const again = new Map();
+  for (const [slug, t] of out) { const k = t.toLowerCase(); (again.get(k) || again.set(k, []).get(k)).push(slug); }
+  for (const ss of again.values()) {
+    if (ss.length < 2) continue;
+    const tok = ss.map((s) => s.replace(/-\d{1,2}$/, '').split('-'));
+    const common = tok.map((t) => new Set(t)).reduce((a, s) => new Set([...a].filter((x) => s.has(x))));
+    ss.forEach((slug, i) => {
+      const diff = tok[i].filter((w) => !common.has(w)).join(' ');
+      if (!diff) return; // true duplicate listing: same name, nothing to tell apart
+      const tail = cut(diff.toUpperCase().length <= 6 ? diff.toUpperCase() : diff.replace(/\b\w/g, (c) => c.toUpperCase()), 24);
+      const p = P.find((x) => x.slug === slug);
+      out.set(slug, cut(coreName(p.title), MAX - tail.length - 3) + ' - ' + tail + SUF);
+    });
+  }
+  // last resort: price tells them apart; listings that are still identical are true duplicates
+  const third = new Map();
+  for (const [slug, t] of out) { const k = t.toLowerCase(); (third.get(k) || third.set(k, []).get(k)).push(slug); }
+  for (const ss of third.values()) {
+    if (ss.length < 2) continue;
+    const ps = ss.map((s) => P.find((x) => x.slug === s));
+    if (new Set(ps.map((p) => p.price)).size < 2) continue;
+    ps.forEach((p) => { const tail = 'Rs ' + Math.round(p.price); out.set(p.slug, cut(out.get(p.slug).slice(0, -SUF.length), MAX - tail.length - 3) + ' - ' + tail + SUF); });
+  }
+  return out;
+}
+let TT = null, TTkey = '';
+function seoTitle(p) {
+  const avail = P.filter((x) => x.available !== false);
+  const key = avail.length + ':' + (avail[0] && avail[0].slug) + ':' + (avail[avail.length - 1] && avail[avail.length - 1].slug);
+  if (key !== TTkey) { TT = buildTitles(avail); TTkey = key; }
+  return TT.get(p.slug) || cut(coreName(p.title), MAX) + SUF;
+}
+function seoDesc(p, title) {
+  const name = title.slice(0, -SUF.length);
+  const tail = `${p.was ? ` (${V.off(p)}% off MRP ${fmt(p.was)})` : ''}. Delivered across India in ${V.deliveryText(p)}, ${p.cod === false ? 'pay online' : 'cash on delivery on eligible orders'}, ${POLICY.replaceDays}-day replacement.`;
+  const head = `Buy ${name} online at ${fmt(p.price)}`;
+  if ((head + tail).length <= 160) return head + tail;
+  const short = `${p.was ? ` (${V.off(p)}% off)` : ''}. Delivery across India, ${p.cod === false ? 'pay online' : 'COD on eligible orders'}, ${POLICY.replaceDays}-day replacement.`;
+  return `Buy ${cut(name, 160 - short.length - 16 - fmt(p.price).length)} online at ${fmt(p.price)}` + short;
+}
+
 /* ---------- Routes ---------- */
 async function route(pathname, query) {
   const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean);
@@ -156,9 +218,8 @@ async function route(pathname, query) {
     if (p) {
       const c = catOf(p);
       const soldOut = p.available === false;
-      const desc = `Buy ${p.title} online at ${fmt(p.price)}${p.was ? ` (MRP ${fmt(p.was)}, save ${V.off(p)}%)` : ''}. Delivered across India in ${V.deliveryText(p)}, cash on delivery, ${POLICY.replaceDays}-day replacement.${p.desc ? ' ' + p.desc : ''}`;
       return {
-        head: { title: `${p.title}: Buy Online at ${fmt(p.price)} | Shopeiz`, description: desc.slice(0, 300), canonical: url.product(p), image: p.img ? abs(V.imgUrl(p.img, 1200)) : '', ogType: 'product', noindex: soldOut, ld: [webPage('ItemPage', url.product(p), p.title, V.overview(p), { mainEntity: { '@id': SITE + url.product(p) + '#product' } }), productLd(p), crumbLd([['Home', '/'], [c.label, url.cat(c.id)], [p.title]]), { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: V.faqs(p).map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] },
+        head: { title: seoTitle(p), description: seoDesc(p, seoTitle(p)), canonical: url.product(p), image: p.img ? abs(V.imgUrl(p.img, 1200)) : '', ogType: 'product', noindex: soldOut, ld: [webPage('ItemPage', url.product(p), p.title, V.overview(p), { mainEntity: { '@id': SITE + url.product(p) + '#product' } }), productLd(p), crumbLd([['Home', '/'], [c.label, url.cat(c.id)], [p.title]]), { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: V.faqs(p).map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] },
         main: V.vProduct(p), active: c.id, view: 'product',
         sticky: soldOut ? '' : `<div class="p">${esc(p.title)}<b>${fmt(p.price)}</b></div><button class="pdx-cta" data-act="add" data-id="${p.id}" data-qty="1" data-snap="${V.snap(p, p.defaultVariant || '')}">Add to cart</button>`,
       };
@@ -231,6 +292,61 @@ function sitemap(file) {
   return null;
 }
 
+
+/* ---------- Google Merchant Center / Microsoft Merchant Center product feed ---------- */
+const FEED_CHUNK = 1500;
+const CFG_ = require('../assets/config.js');
+const feedProducts = () => P.filter((p) => p.available !== false && p.price > 0 && p.slug);
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…', bull: '•', deg: '°', times: '×', reg: '®', trade: '™', copy: '©' };
+const unent = (t) => String(t || '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENT[e.toLowerCase()] || ' '));
+const fx = (t) => String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+async function feedExtra(ids) {
+  try {
+    const r = await fetch(`${process.env.SUPABASE_URL || CFG_.url}/rest/v1/rpc/feed_extra`, { method: 'POST', headers: { apikey: process.env.SUPABASE_KEY || CFG_.key, Authorization: `Bearer ${process.env.SUPABASE_KEY || CFG_.key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_ids: ids }), signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return new Map();
+    return new Map((await r.json()).map((x) => [x.id, x]));
+  } catch (e) { return new Map(); }
+}
+const feedCount = () => Math.max(1, Math.ceil(feedProducts().length / FEED_CHUNK));
+function feedIndex() {
+  return Array.from({ length: feedCount() }, (_, i) => `${SITE}/feeds/google-products-${i + 1}.xml`).join('\n') + '\n';
+}
+async function feed(n) {
+  const all = feedProducts();
+  const slice = all.slice((n - 1) * FEED_CHUNK, n * FEED_CHUNK);
+  if (!slice.length) return null;
+  const extra = await feedExtra(slice.map((p) => p.id));
+  const money = (v) => Number(v).toFixed(2) + ' INR';
+  const items = slice.map((p) => {
+    const x = extra.get(p.id) || {};
+    const imgs = (Array.isArray(x.images) && x.images.length ? x.images : p.images && p.images.length ? p.images : p.img ? [p.img] : []).filter(Boolean).map((u) => abs(V.imgUrl(u, 1200)));
+    if (!imgs.length) return '';
+    const fixAmp = (t) => t.replace(/\band amp;/gi, '&').replace(/&amp;/g, '&');
+    const title = fixAmp(clean(unent(unent(p.title)))).slice(0, 150);
+    let desc = fixAmp(clean(unent(unent(x.descr || '')))).replace(/(\.\s*){2,}/g, '. ').replace(/^[.\s]+/, '');
+    if (desc.length < 40) desc = clean(unent(V.overview(p) + (p.desc ? ' ' + p.desc : '')));
+    desc = desc.length > 2000 ? desc.slice(0, 2000).replace(/\s+\S*$/, "") + "…" : desc;
+    const c = catOf(p);
+    const sale = p.was && p.was > p.price;
+    const ship = p.price >= C.FREE_OVER ? 0 : C.STD_FEE;
+    return `<item>
+<g:id>${fx(p.id)}</g:id>
+<g:title>${fx(title)}</g:title>
+<g:description>${fx(desc)}</g:description>
+<g:link>${fx(SITE + url.product(p))}</g:link>
+<g:image_link>${fx(imgs[0])}</g:image_link>
+${imgs.slice(1, 7).map((u) => `<g:additional_image_link>${fx(u)}</g:additional_image_link>`).join('\n')}
+<g:availability>in_stock</g:availability>
+<g:price>${money(sale ? p.was : p.price)}</g:price>${sale ? `\n<g:sale_price>${money(p.price)}</g:sale_price>` : ''}
+<g:condition>new</g:condition>
+<g:product_type>${fx(c.label + (p.sub ? ' > ' + clean(String(p.sub).replace(/-/g, ' ')) : ''))}</g:product_type>
+<g:identifier_exists>no</g:identifier_exists>
+<g:shipping><g:country>IN</g:country><g:service>Standard</g:service><g:price>${money(ship)}</g:price></g:shipping>
+</item>`;
+  }).filter(Boolean);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n<channel>\n<title>Shopeiz products (part ${n} of ${feedCount()})</title>\n<link>${SITE}/</link>\n<description>Shopeiz online store, delivering across India</description>\n${items.join('\n')}\n</channel>\n</rss>\n`;
+}
+
 /* ---------- Handler ---------- */
 module.exports = async (req, res) => {
   await S.ready();
@@ -242,6 +358,15 @@ module.exports = async (req, res) => {
     res.statusCode = body ? 200 : 404;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=604800');
+    return res.end(body || '');
+  }
+  if (pathname === '/feeds/google-products.txt' || /^\/feeds\/google-products-\d+\.xml$/.test(pathname)) {
+    const isIndex = pathname.endsWith('.txt');
+    const body = isIndex ? feedIndex() : await feed(Number(pathname.match(/(\d+)\.xml$/)[1]));
+    res.statusCode = body ? 200 : 404;
+    res.setHeader('Content-Type', isIndex ? 'text/plain; charset=utf-8' : 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
+    res.setHeader('X-Robots-Tag', 'noindex');
     return res.end(body || '');
   }
   if (pathname === '/suggest') {
@@ -278,3 +403,4 @@ module.exports.route = route;
 module.exports.page = page;
 module.exports.sitemap = sitemap;
 module.exports.sitemapIndex = sitemapIndex;
+module.exports.feed = feed;

@@ -438,7 +438,7 @@
     const vp = { ...p, price };
     const hl = highlights(p);
     const fam = (p.family || []).slice(0, 10);
-    const desc = p.desc_html ? `<div class="rich">${p.desc_html}</div>` : `<p>${esc(p.desc || '')}</p>`;
+    const desc = p.desc_html ? `<div class="rich">${p.desc_html.replace(/<img\b[^>]*>/gi, (m) => (/\balt="[^"]+"/i.test(m) ? m : m.replace(/\s+alt=(""|'')/i, '').replace(/^<img/i, `<img alt="${esc(p.title)}"`)))}</div>` : `<p>${esc(p.desc || '')}</p>`;
     const n = Number((p.reviewData && p.reviewData.count) || p.reviews || 0), avg = Number((p.reviewData && p.reviewData.avg) || p.rating || 0);
     const xr = p.reviewData && p.reviewData.ext; const xn = xr ? Number(xr.count) : 0, xa = xr ? Number(xr.avg || 0) : 0;
     const sizeLike = vars.every((v) => /^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]xl|free ?size|\d{1,2}(\.\d)?|uk ?\d+|\d+\s*(cm|in|inch|ml|l|kg|g))$/i.test(v.title.trim()));
@@ -446,7 +446,7 @@
     ${crumbs([['Home', '/'], [c.label, url.cat(c.id)], ...(p.sub ? [[p.sub.replace(/-/g, ' ')]] : []), [p.title]])}
     <div class="pdx-in">
       <div class="pdx-gal">
-        ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((src, k) => `<button class="${k ? '' : 'on'}" data-act="pimg" data-k="${k}" aria-label="Photo ${k + 1}"><img src="${esc(imgUrl(src, 160))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+        ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((src, k) => `<button class="${k ? '' : 'on'}" data-act="pimg" data-k="${k}" aria-label="Photo ${k + 1}"><img src="${esc(imgUrl(src, 160))}" alt="${esc(p.title)} thumbnail ${k + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
         <div class="pdx-main">
           <div class="g-main" id="pmain">
             ${imgs.length ? imgs.map((src, k) => `<button class="g-slide" data-act="zoom" data-k="${k}" aria-label="Enlarge photo ${k + 1}"><img src="${esc(imgUrl(src, 1000))}" alt="${esc(p.title)}${k ? ' photo ' + (k + 1) : ''}" ${k ? 'loading="lazy"' : 'fetchpriority="high"'}></button>`).join('') : `<div class="g-slide">${media(p)}</div>`}
@@ -512,7 +512,7 @@
     <div class="faq">${faqs(p).map(([q, a]) => `<details><summary>${esc(q)} ${ic('i-down')}</summary><div class="a">${esc(a)}</div></details>`).join('')}</div>
   </div></section>
   <section class="hsec"><div class="wrap2">${ribbon('Similar products', url.cat(c.id))}${rail(related, ctx)}</div></section>
-  <div class="lightbox" id="lb" hidden><button class="lb-x" data-act="lbclose" aria-label="Close">${ic('i-x')}</button><button class="lb-p" data-act="lbnav" data-d="-1" aria-label="Previous">${ic('i-arrow', 'i flip')}</button><img alt=""><button class="lb-n" data-act="lbnav" data-d="1" aria-label="Next">${ic('i-arrow')}</button></div>`;
+  <div class="lightbox" id="lb" hidden><button class="lb-x" data-act="lbclose" aria-label="Close">${ic('i-x')}</button><button class="lb-p" data-act="lbnav" data-d="-1" aria-label="Previous">${ic('i-arrow', 'i flip')}</button><img alt="Enlarged product photo"><button class="lb-n" data-act="lbnav" data-d="1" aria-label="Next">${ic('i-arrow')}</button></div>`;
   }
 
   /* ---------- Help ---------- */
