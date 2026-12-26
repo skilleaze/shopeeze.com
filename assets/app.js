@@ -743,3 +743,6 @@
   const on = l.querySelector('a.on'); if (on && on.offsetLeft + on.offsetWidth > l.clientWidth) l.scrollLeft = on.offsetLeft - 60;
   upd(); if (document.fonts) document.fonts.ready.then(upd);
 })();
+
+/* Register the storefront service worker (offline page; needed for installable app / Play Store TWA). */
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
