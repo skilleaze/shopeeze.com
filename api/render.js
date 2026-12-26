@@ -319,7 +319,9 @@ async function feed(n) {
   const money = (v) => Number(v).toFixed(2) + ' INR';
   const items = slice.map((p) => {
     const x = extra.get(p.id) || {};
-    const imgs = (Array.isArray(x.images) && x.images.length ? x.images : p.images && p.images.length ? p.images : p.img ? [p.img] : []).filter(Boolean).map((u) => abs(V.imgUrl(u, 1200)));
+    // Google Shopping does not accept AVIF. Supplier files named "x-jpg.avif" have the original at "x.jpg"; AVIF-only pictures are left out.
+    const noAvif = (u) => String(u).replace(/-(jpe?g|png|webp)\.avif(\?.*)?$/i, '.$1');
+    const imgs = (Array.isArray(x.images) && x.images.length ? x.images : p.images && p.images.length ? p.images : p.img ? [p.img] : []).filter(Boolean).map(noAvif).filter((u) => !/\.avif(\?|$)/i.test(u)).map((u) => abs(V.imgUrl(u, 1200)));
     if (!imgs.length) return '';
     const fixAmp = (t) => t.replace(/\band amp;/gi, '&').replace(/&amp;/g, '&');
     const title = fixAmp(clean(unent(unent(p.title)))).slice(0, 150);
