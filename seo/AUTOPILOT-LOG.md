@@ -3,12 +3,13 @@
 Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 
 ## Needs Muneez
+- Merchant Center: add the registered business address and verify the phone (Settings > Business info), so products can show on Google Shopping.
 - Approve the business listing text and list (sent in chat on 26 Dec 2026) before any listing is created.
 - Answer: is delivery outside India planned?
 
 ## Needs browser
-- Google Search Console: check shopeiz.com is verified, sitemaps read, indexing requested for the top 5 pages.
-- Bing Webmaster Tools: import from Google Search Console, check sitemaps.
+- LinkedIn company page: needs Muneez signed in to his own LinkedIn in Chrome.
+- Crunchbase, Trustpilot, Microsoft Merchant Center, Justdial: need Muneez to sign in / OTP.
 
 ## Setup facts
 - Live address: https://shopeiz.com (no www). Every push to main goes live on Vercel.
@@ -18,7 +19,8 @@ Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 - AI files: /robots.txt opens to AI bots, /llms.txt, facts page /help/about.
 - Social: Posteeze business SHOPEIZ (Instagram, Facebook, YouTube) has posts queued to 31 Dec 2026. Weekly Sunday planning needs Muneez's yes on the first week.
 - Local test: `node -e` that requires api/render.js and calls it with a fake req {url, method:'GET', headers:{host:'shopeiz.com'}, query:{}} and a res with setHeader/getHeader/end; it loads real products from Supabase. Check status, <title>, one <h1>, no "undefined".
-- Google Search Console and Bing: not set up yet. The Chrome on Muneez's Mac is signed in only as sketcheaze@gmail.com, which has no Search Console sites; waiting for Muneez to sign in with the account that owns muneezahmed.com (or the Skilleaze Google account).
+- Google Search Console: shopeiz.com added and verified (domain provider) in tech.skilleaze@gmail.com on 26 Dec 2026; sitemap.xml, sitemap-guides.xml, sitemaps/city-products.xml submitted (all Success); indexing requested for /mangalore/kitchen-items, /help/about, /guides, /mangalore/kids-toys, /guides/best-digital-marketing-agency-in-mangalore. Bing Webmaster Tools: imported from GSC (same Google account), 3 sitemaps, 0 errors.
+- Google Merchant Center: account 5944594058 (Shopeiz, India) in tech.skilleaze@gmail.com, website verified, 13 product sources (feeds/google-products-1..13.xml, daily fetch). Still needs: registered business address + phone verification (Muneez), and optionally return/shipping policy in Merchant Center.
 - Product feed for Google Merchant Center and Microsoft Merchant Center: list of files at https://shopeiz.com/feeds/google-products.txt (13 files, https://shopeiz.com/feeds/google-products-1.xml to -13.xml, 1,500 products each, all available products). Add each file as a scheduled fetch (daily). Built in api/render.js from the in-memory catalog plus DB function feed_extra (description, up to 7 images). Keep each file under 4.5 MB (Vercel limit): if files grow, lower FEED_CHUNK.
 - seo/ is in .vercelignore, so these files are not published.
 
