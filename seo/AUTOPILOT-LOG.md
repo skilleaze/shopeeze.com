@@ -3,6 +3,7 @@
 Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 
 ## Needs Muneez
+- Social: the Posteeze queue for SHOPEIZ ends 31 Dec 2026. Read the first-week drafts in seo/social-plan.md (1 to 9 Jan 2027) and say yes or give changes; nothing is scheduled until then.
 - Approve the business listing text and list (sent in chat on 26 Dec 2026) before any listing is created.
 - Answer: is delivery outside India planned?
 
@@ -22,6 +23,14 @@ Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 - Google Merchant Center: account 5944594058 (Shopeiz, India) in tech.skilleaze@gmail.com, website verified, 13 product sources (feeds/google-products-1..13.xml, daily fetch). Setup complete 26 Dec 2026: business address and customer-service phone added (given by Muneez), shipping (free over Rs 499, else Rs 40, 1-3 + 4-7 days), return policy (defective only, exchanges, /help/returns). ~18.9K products under review; a few have promo text or small images. Search Console: only the Domain property (sc-domain:shopeiz.com) remains; the duplicate URL-prefix property was removed and its sitemaps resubmitted to the Domain property.
 - Product feed for Google Merchant Center and Microsoft Merchant Center: list of files at https://shopeiz.com/feeds/google-products.txt (13 files, https://shopeiz.com/feeds/google-products-1.xml to -13.xml, 1,500 products each, all available products). Add each file as a scheduled fetch (daily). Built in api/render.js from the in-memory catalog plus DB function feed_extra (description, up to 7 images). Keep each file under 4.5 MB (Vercel limit): if files grow, lower FEED_CHUNK.
 - seo/ is in .vercelignore, so these files are not published.
+
+## Weekly summaries
+- Week to 27 Dec 2026:
+  1. Launched: 8 towns x city pages (Mangalore first), 3 First guides, /help/about facts page, AI-friendly robots.txt and llms.txt, IndexNow.
+  2. Search Console (Domain property) and Bing set up, 3 sitemaps read OK; indexing asked for 5 key pages. No click or index numbers yet (too early).
+  3. Google Merchant Center live with 16 daily feed files (~22.5K products); feed fix on 27 Dec gave every item its full description and images.
+  4. Social: Posteeze has posted daily since 24 Dec (21 posts out, 0 failed); queue ends 31 Dec, next week's drafts wait for your yes.
+  5. Waiting on you: listing text approval, delivery outside India question, first social week. Next: Wed 30 Dec help-page description fix; first growth test 11 Jan.
 
 ## AI test questions (ask monthly in ChatGPT, Claude, Gemini, Copilot, Perplexity)
 - Where can I buy kitchen items online with cash on delivery in India?
@@ -50,3 +59,6 @@ Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 - 2026-12-27 Sun daily feed check: live products 23,872 (seasonsway 9,935, deodap 8,235, baapstore 3,763, dropplier 1,938, own 1), up from 18,941 on 26 Dec (4,938 seasonsway products changed in the last 24 h). 1,363 live seasonsway products have only AVIF images, so 22,509 should be in the Google feed. Index lists exactly 16 files = the 16 Merchant Center sources. All 16 files 200, valid XML, required fields present, prices in INR, no AVIF links, no duplicate ids; 22,496 items before the fix.
 - Problem found: feed_extra was called with 1,500 ids but Supabase returns at most 1,000 rows, so about 500 items per file had no full description or extra images, and 13 products whose first image is AVIF were dropped. Fix (db8f30f): ask feed_extra in batches of 500; descriptions capped at 1,000 chars (was 2,000) so files stay under 4.5 MB (largest now 3.90 MB). Tested locally: 22,509 items, all files valid. Live re-check: files 2, 4, 12 match; file 1 got the Vercel checkpoint page twice from this IP (tested fine locally). lib/store.js still awaits the refresh (c405dd5 in place).
 - IndexNow: 4,938 changed product URLs sent (200).
+- 2026-12-27 Sun 07:45 scheduled run (social + weekly summary): home, robots.txt (10 user-agents, 2 sitemaps), sitemap index, guide sitemap, llms.txt, /help/about, IndexNow key, /mangalore/kids-toys (right title, one H1, no "undefined") all 200; feed files 1, 8, 16 now 200 with valid XML (file 1 no longer hits the checkpoint), so db8f30f is live.
+- Social check: Posteeze SHOPEIZ is posting (21 published 24 to 26 Dec, 0 failed, 35 queued to 31 Dec). Drafted 5 posts for 1 to 9 Jan 2027 in seo/social-plan.md (2 teach, 1 product, 1 page link, 1 question; facts checked against /help/about and /help/returns, no phone numbers, no new prices). Not scheduled: first week still needs Muneez's yes.
+- Weekly summary written above. No live page changed, so nothing sent to IndexNow. Added the social approval to Needs Muneez.
