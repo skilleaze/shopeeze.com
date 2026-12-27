@@ -315,7 +315,10 @@ async function feed(n) {
   const all = feedProducts();
   const slice = all.slice((n - 1) * FEED_CHUNK, n * FEED_CHUNK);
   if (!slice.length) return null;
-  const extra = await feedExtra(slice.map((p) => p.id));
+  // Supabase returns at most 1,000 rows per call, so ask for the extra data in batches of 500.
+  const ids = slice.map((p) => p.id);
+  const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 500) }, (_, i) => feedExtra(ids.slice(i * 500, (i + 1) * 500))));
+  const extra = new Map(parts.flatMap((m) => [...m]));
   const money = (v) => Number(v).toFixed(2) + ' INR';
   const items = slice.map((p) => {
     const x = extra.get(p.id) || {};
@@ -327,7 +330,8 @@ async function feed(n) {
     const title = fixAmp(clean(unent(unent(p.title)))).slice(0, 150);
     let desc = fixAmp(clean(unent(unent(x.descr || '')))).replace(/(\.\s*){2,}/g, '. ').replace(/^[.\s]+/, '');
     if (desc.length < 40) desc = clean(unent(V.overview(p) + (p.desc ? ' ' + p.desc : '')));
-    desc = desc.length > 2000 ? desc.slice(0, 2000).replace(/\s+\S*$/, "") + "…" : desc;
+    // Max 1,000 characters so each feed file stays under the 4.5 MB Vercel response limit.
+    desc = desc.length > 1000 ? desc.slice(0, 1000).replace(/\s+\S*$/, "") + "…" : desc;
     const c = catOf(p);
     const sale = p.was && p.was > p.price;
     const ship = p.price >= C.FREE_OVER ? 0 : C.STD_FEE;
