@@ -238,7 +238,8 @@
         <div class="field"><label>Mobile number</label><input name="phone" value="${esc(p.phone || m.phone || '')}" inputmode="numeric" autocomplete="tel"></div>
         <div class="field full"><label>Email</label><input value="${esc(u.email || '')}" disabled></div></div>
         <div class="od-actions"><button class="pdx-cta" type="submit">Save</button></div></form>
-      ${google ? '<p class="acc-p">You log in with Google, so there is no separate Shopeiz password.</p>' : `<form class="od-card" data-acc-form="password"><h3>Change password</h3><div class="fields"><div class="field"><label>New password (at least 8 characters)</label><input name="password" type="password" autocomplete="new-password" minlength="8" required></div></div><div class="od-actions"><button class="pdx-cta line" type="submit">Update password</button></div></form>`}`;
+      ${google ? '<p class="acc-p">You log in with Google, so there is no separate Shopeiz password.</p>' : `<form class="od-card" data-acc-form="password"><h3>Change password</h3><div class="fields"><div class="field"><label>New password (at least 8 characters)</label><input name="password" type="password" autocomplete="new-password" minlength="8" required></div></div><div class="od-actions"><button class="pdx-cta line" type="submit">Update password</button></div></form>`}
+      <div class="od-card"><h3>Delete account</h3><p class="acc-p">This permanently deletes your Shopeiz account, saved addresses and profile. Past orders are kept only as the law requires for tax records, without a link to your account.</p><div class="od-actions"><button class="pdx-cta line" type="button" data-acc="delete-account" style="color:#A3122A;border-color:#A3122A">Delete my account</button></div></div>`;
   }
   function pageTrack(o, msg) {
     const q = new URLSearchParams(location.search);
@@ -393,6 +394,14 @@
       e.preventDefault();
       try { const c = await sb(); const { error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/account?next=' + encodeURIComponent(next()) } }); if (error) throw error; }
       catch (err) { app().innerHTML = vLogin('in', friendly(err.message)); }
+      return;
+    }
+    if (a === 'delete-account') {
+      e.preventDefault();
+      if (!confirm('Delete your Shopeiz account? This cannot be undone.')) return;
+      el.disabled = true;
+      try { await rpc('delete_my_account', {}); const c = await sb(); try { await c.auth.signOut(); } catch (err) {} try { localStorage.removeItem(LS); } catch (err) {} alert('Your account has been deleted.'); location.href = '/'; }
+      catch (err) { alert(err.message); el.disabled = false; }
       return;
     }
     if (a === 'logout') { e.preventDefault(); try { const c = await sb(); await c.auth.signOut(); } catch (err) {} try { localStorage.removeItem(LS); } catch (err) {} location.href = '/'; return; }
