@@ -2,3 +2,5 @@ supabase/
 seo/
 scripts/
 README.md
+mobile/
+codemagic.yaml

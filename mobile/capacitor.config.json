@@ -1,0 +1,15 @@
+{
+  "appId": "com.shopeiz.app",
+  "appName": "Shopeiz",
+  "webDir": "www",
+  "server": {
+    "url": "https://shopeiz.com/?app=1",
+    "errorPath": "offline.html",
+    "allowNavigation": ["shopeiz.com", "*.shopeiz.com", "*.cashfree.com", "*.supabase.co"]
+  },
+  "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false, "scheme": "Shopeiz" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#ffffff", "showSpinner": false },
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "shopeiz-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Shopeiz iOS/Android app shell (Capacitor). Loads https://shopeiz.com.",
+  "scripts": {
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/push-notifications": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.1"
+  }
+}

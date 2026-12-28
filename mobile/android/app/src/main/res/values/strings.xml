@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shopeiz</string>
+    <string name="title_activity_main">Shopeiz</string>
+    <string name="package_name">com.shopeiz.app</string>
+    <string name="custom_url_scheme">com.shopeiz.app</string>
+</resources>

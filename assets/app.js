@@ -746,3 +746,49 @@
 
 /* Register the storefront service worker (offline page; needed for installable app / Play Store TWA). */
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+
+/* Inside the Shopeiz iPhone / Android app (Capacitor): native share button on product pages and order-update notifications. */
+(function () {
+  const Cap = window.Capacitor;
+  if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  const P = Cap.Plugins || {};
+  const CFG = (window.SZ && window.SZ.CFG) || {};
+  document.documentElement.classList.add('in-app');
+  // Share: a floating button on product pages that opens the phone's share sheet.
+  const shareBtn = () => {
+    let b = document.getElementById('app-share');
+    const onProduct = /^\/products\//.test(location.pathname);
+    if (!onProduct) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement('button');
+    b.id = 'app-share'; b.type = 'button'; b.setAttribute('aria-label', 'Share this product');
+    b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
+    b.style.cssText = 'position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;width:48px;height:48px;border-radius:50%;border:0;background:#6D001A;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+    b.onclick = () => {
+      const h1 = document.querySelector('h1');
+      const url = location.origin + location.pathname;
+      if (P.Share) P.Share.share({ title: h1 ? h1.textContent.trim() : 'Shopeiz', text: (h1 ? h1.textContent.trim() + ' on Shopeiz' : 'Shopeiz'), url, dialogTitle: 'Share' }).catch(() => {});
+    };
+    document.body.appendChild(b);
+  };
+  shareBtn();
+  addEventListener('popstate', shareBtn);
+  ['pushState', 'replaceState'].forEach((k) => { const o = history[k]; history[k] = function () { const r = o.apply(this, arguments); setTimeout(shareBtn, 50); return r; }; });
+  // Notifications: ask once, a little after the first launch, and save the device token so order updates can be sent.
+  const PN = P.PushNotifications;
+  if (PN && CFG.url && CFG.key) {
+    let asked = false; try { asked = localStorage.getItem('sz-push-asked') === '1'; } catch (e) {}
+    PN.addListener('registration', (t) => {
+      fetch(`${CFG.url}/rest/v1/rpc/register_push_token`, { method: 'POST', headers: { apikey: CFG.key, Authorization: `Bearer ${CFG.key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: t.value, p_platform: Cap.getPlatform() }) }).catch(() => {});
+    });
+    PN.addListener('pushNotificationActionPerformed', (a) => {
+      const u = a && a.notification && a.notification.data && a.notification.data.url;
+      if (u && /^https:\/\/shopeiz\.com\//.test(u)) location.href = u;
+    });
+    const go = () => PN.requestPermissions().then((r) => { if (r.receive === 'granted') PN.register(); }).catch(() => {});
+    PN.checkPermissions().then((r) => {
+      if (r.receive === 'granted') PN.register();
+      else if (!asked) setTimeout(() => { try { localStorage.setItem('sz-push-asked', '1'); } catch (e) {} go(); }, 15000);
+    }).catch(() => {});
+  }
+})();
