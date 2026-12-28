@@ -874,6 +874,8 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   addEventListener('submit', () => { const l = document.getElementById('app-load'); if (l) l.classList.add('on'); });
   const h = document.getElementById('hdr');
   if (h) {
+    const pad = () => { if (!h.classList.contains('compact')) document.body.style.paddingTop = h.offsetHeight + 'px'; };
+    pad(); addEventListener('resize', pad); addEventListener('load', pad); setTimeout(pad, 600);
     let y = scrollY;
     addEventListener('scroll', () => {
       const n = scrollY;

@@ -1402,7 +1402,7 @@ html.in-app{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100
 html.in-app body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior-y:none;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 html.in-app input,html.in-app textarea,html.in-app select,html.in-app [contenteditable]{-webkit-user-select:text;user-select:text}
 html.in-app body[data-view="product"]{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
-html.in-app .nh{position:sticky;top:0;padding-top:env(safe-area-inset-top);background:var(--brand);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:transform .25s ease}
+html.in-app .nh{position:fixed;left:0;right:0;top:0;z-index:70;padding-top:env(safe-area-inset-top);background:var(--brand);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:transform .25s ease}
 html.in-app .nh-top{background:var(--brand)}
 html.in-app .nh-row{display:flex;flex-wrap:wrap;align-items:center;padding:6px 12px 10px;gap:8px 10px;height:auto}
 html.in-app .nh-ic.only-m,html.in-app .nh-act,html.in-app .nh-cats,html.in-app .nh-promo,html.in-app footer.site{display:none!important}
