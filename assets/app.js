@@ -296,6 +296,7 @@
     const l = store.cart.find((x) => key(x) === key(sn));
     if (l) { l.qty = Math.min(10, l.qty + qty); Object.assign(l, sn, { qty: l.qty }); } else store.cart.push(Object.assign({}, sn, { qty }));
     save();
+    try { window.szTrack && window.szTrack('add_to_cart', { pid: sn.id, value: sn.p ? sn.p * qty : '' }); } catch (e) {}
     if (open) openDrawer('bag');
   }
   function saveFields() { $$('[data-form="checkout"] input:not([type="radio"])').forEach((i) => { if (i.id.startsWith('f-')) co.f[i.name] = i.value; }); }
@@ -791,4 +792,66 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
       else if (!asked) setTimeout(() => { try { localStorage.setItem('sz-push-asked', '1'); } catch (e) {} go(); }, 15000);
     }).catch(() => {});
   }
+})();
+
+
+/* Shopeiz first-party visitor analytics -> Supabase (sz_track), shown in /admin under "Visitors & SEO".
+   Sessions, new vs returning, channel (search, social, ads, AI, direct), UTM and keyword, landing page, city and country,
+   device, browser, engaged time, product views, add to cart, checkout and purchases. No names, phones or emails are sent. */
+(function () {
+  if (window.szTrack || /^\/admin/.test(location.pathname)) return;
+  const CFG = (window.SZ && window.SZ.CFG) || {};
+  if (!CFG.url || !CFG.key) return;
+  const U = CFG.url + '/rest/v1/rpc/sz_track', H = { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + CFG.key };
+  const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const rid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let sid = ss('sz_sid'); if (!sid) { sid = rid(); ss('sz_sid', sid); }
+  let vid = ls('sz_vid'); if (!vid) { vid = rid(); ls('sz_vid', vid); ls('sz_vid_s', sid); }
+  const isNew = ls('sz_vid_s') === sid ? '1' : '0';
+  const q = new URLSearchParams(location.search);
+  const CL = { gclid: 'google', gbraid: 'google', wbraid: 'google', msclkid: 'bing', fbclid: 'facebook', ttclid: 'tiktok', li_fat_id: 'linkedin', twclid: 'x' };
+  const clid = Object.keys(CL).find((k) => q.get(k)) || '';
+  const app = q.get('app') === '1' || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (app) ss('sz_app', '1');
+  if (q.get('utm_source') || clid) ss('sz_src', JSON.stringify({ src: q.get('utm_source') || CL[clid] || '', med: q.get('utm_medium') || (clid && clid !== 'fbclid' ? 'cpc' : ''), camp: q.get('utm_campaign') || '', term: q.get('utm_term') || q.get('keyword') || '' }));
+  let ref = ss('sz_ref'); if (ref === null) { ref = document.referrer && !/(^|\.)shopeiz\.com/i.test(document.referrer) ? document.referrer : ''; ss('sz_ref', ref); }
+  let S = {}; try { S = JSON.parse(ss('sz_src') || '{}'); } catch (e) {}
+  const ua = navigator.userAgent;
+  const dev = /iPad|Tablet/i.test(ua) ? 'tablet' : /Mobi|Android|iPhone/i.test(ua) ? 'mobile' : 'desktop';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Instagram/.test(ua) ? 'Instagram app' : /FBAN|FBAV/.test(ua) ? 'Facebook app' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Other';
+  const os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' : /Android/.test(ua) ? 'Android' : /Linux/.test(ua) ? 'Linux' : 'Other';
+  const bot = navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|facebookexternalhit|preview|python|curl|wget|puppeteer|playwright|selenium/i.test(ua) || !navigator.languages || !navigator.languages.length ? '1' : '0';
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  let G = null; try { G = JSON.parse(ss('sz_geo') || 'null'); } catch (e) {}
+  function send(ev, o) {
+    o = o || {}; const g = G || {};
+    const body = JSON.stringify({ p: { sid, vid, ev, path: location.pathname + (location.pathname === '/search' ? location.search : ''), ref, src: S.src || '', med: S.med || '', camp: S.camp || '', term: S.term || '',
+      dev, br, os, lang: (navigator.language || '').slice(0, 10), tz, country: g.country || '', city: g.city || '', lat: g.lat != null ? String(g.lat) : '', lon: g.lon != null ? String(g.lon) : '',
+      pid: o.pid || '', value: o.value != null ? String(o.value) : '', new: isNew, bot, app: ss('sz_app') === '1' ? '1' : '0', meta: o.meta || {} } });
+    try { fetch(U, { method: 'POST', headers: H, body, keepalive: true }).catch(() => {}); } catch (e) {}
+  }
+  window.szTrack = send;
+  function pageEvents() {
+    send('page_view', { meta: { title: (document.title || '').slice(0, 120) } });
+    const p = location.pathname;
+    if (/^\/products\//.test(p)) { const b = document.querySelector('[data-act="add"][data-qty]') || document.querySelector('[data-act="add"]'); if (b) send('product_view', { pid: b.dataset.id, value: b.dataset.price || '' }); }
+    if (p === '/search') { const t = new URLSearchParams(location.search).get('q'); if (t) send('search', { meta: { q: t.slice(0, 80) } }); }
+    if (p === '/checkout') send('begin_checkout');
+    if (p === '/order-confirmed') { try { const o = JSON.parse(sessionStorage.getItem('shopeiz-order') || 'null'); if (o && o.id && ss('sz_buy_' + o.id) !== '1') { ss('sz_buy_' + o.id, '1'); send('purchase', { value: o.total, meta: { order: o.id, cod: o.cod ? 1 : 0 } }); } } catch (e) {} }
+  }
+  const geo = G ? Promise.resolve() : Promise.race([fetch('https://get.geojs.io/v1/ip/geo.json').then((r) => r.json()).then((j) => { if (j && j.latitude) { G = { lat: +(+j.latitude).toFixed(2), lon: +(+j.longitude).toFixed(2), city: j.city || '', country: j.country || '' }; ss('sz_geo', JSON.stringify(G)); } }).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+  geo.then(pageEvents);
+  let last = location.pathname + location.search;
+  const route = () => { const k = location.pathname + location.search; if (k !== last) { flush(); last = k; pageEvents(); } };
+  ['pushState', 'replaceState'].forEach((m) => { const o = history[m]; history[m] = function () { const r = o.apply(this, arguments); setTimeout(route, 0); return r; }; });
+  addEventListener('popstate', route);
+  // engaged time: counts only while the page is visible and someone is using it
+  let act = 0, lastAct = Date.now();
+  ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click', 'wheel'].forEach((e) => addEventListener(e, () => { lastAct = Date.now(); }, { passive: true }));
+  function flush() { if (act > 0) { send('ping', { meta: { sec: act } }); act = 0; } }
+  setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastAct < 30000) act += 5; if (act >= 30) flush(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  addEventListener('pagehide', flush);
+  document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/wa\.me|whatsapp/i.test(h)) send('whatsapp'); else if (/^tel:/i.test(h)) send('call'); }, true);
 })();

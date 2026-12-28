@@ -95,7 +95,7 @@
   });
 
   /* ---------- shell ---------- */
-  const NAV = [['dashboard', 'Dashboard'], ['orders', 'Orders'], ['delivery', 'Delivery'], ['products', 'Products'], ['reviews', 'Reviews'], ['suppliers', 'Suppliers & sync'], ['settings', 'Settings']];
+  const NAV = [['dashboard', 'Dashboard'], ['visitors', 'Visitors & SEO'], ['orders', 'Orders'], ['delivery', 'Delivery'], ['products', 'Products'], ['reviews', 'Reviews'], ['suppliers', 'Suppliers & sync'], ['settings', 'Settings']];
   function shell() {
     const IC = {
       menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
@@ -133,7 +133,7 @@
     const mt = $('#mtitle'); if (mt) mt.textContent = (NAV.find((n) => n[0] === view) || [, ''])[1];
     window.scrollTo(0, 0);
     $('#side').classList.remove('on');
-    const fn = { dashboard, orders, delivery, products, reviews, suppliersView, settings }[view === 'suppliers' ? 'suppliersView' : view];
+    const fn = { dashboard, visitors, orders, delivery, products, reviews, suppliersView, settings }[view === 'suppliers' ? 'suppliersView' : view];
     $('#main').innerHTML = '<div class="empty">Loading…</div>';
     fn().then(paintInstall, fail);
   }
@@ -158,6 +158,120 @@
     if (range === 'today') return [t, t];
     if (range === 'month') return [t.slice(0, 8) + '01', t];
     return [back(Number(range) - 1), t];
+  }
+  /* ---------- Visitors & SEO (first-party analytics + Google Search Console) ---------- */
+  let vtab = 'overview';
+  const GSC_FN = 'https://ojshkwpvkzrkiwannqkk.supabase.co/functions/v1/shopeiz-gsc';
+  const nf = (n) => Number(n || 0).toLocaleString('en-IN');
+  const secs = (n) => { n = Math.round(Number(n) || 0); return n < 60 ? n + 's' : Math.floor(n / 60) + 'm ' + (n % 60) + 's'; };
+  const CC = { IN: 'India', AE: 'United Arab Emirates', US: 'United States', GB: 'United Kingdom', SA: 'Saudi Arabia', QA: 'Qatar', OM: 'Oman', KW: 'Kuwait', BH: 'Bahrain', SG: 'Singapore', CA: 'Canada', AU: 'Australia', DE: 'Germany', NP: 'Nepal', BD: 'Bangladesh', LK: 'Sri Lanka', PK: 'Pakistan', MY: 'Malaysia' };
+  const cname = (c) => { c = String(c || '').toUpperCase(); try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(c.length === 3 ? ({ IND: 'IN', ARE: 'AE', USA: 'US', GBR: 'GB', SAU: 'SA', QAT: 'QA', OMN: 'OM', KWT: 'KW', BHR: 'BH', SGP: 'SG', CAN: 'CA', AUS: 'AU', DEU: 'DE', NPL: 'NP', BGD: 'BD', LKA: 'LK', PAK: 'PK', MYS: 'MY' }[c] || c) : c) || c; } catch (e) { return CC[c] || c; } };
+  function barList(title, rows, label, n, extra) {
+    const mx = Math.max(1, ...rows.map(n));
+    return `<div class="card"><b>${title}</b>${rows.length ? `<div style="margin-top:10px">${rows.map((r) => `<div style="margin:7px 0"><div class="row" style="gap:8px"><span class="sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${label(r)}</span><b style="font-weight:600">${nf(n(r))}</b>${extra ? `<span class="muted" style="min-width:70px;text-align:right">${extra(r)}</span>` : ''}</div><div style="height:5px;background:#F1EBEC;border-radius:3px;margin-top:4px"><div style="height:5px;width:${(n(r) / mx) * 100}%;background:var(--brand,#6D001A);border-radius:3px"></div></div></div>`).join('')}</div>` : '<p class="muted" style="margin-top:8px">No data yet for this period.</p>'}</div>`;
+  }
+  function tbl(title, sub, head, rows, empty) {
+    return `<div class="card"><b>${title}</b>${sub ? `<div class="muted" style="font-size:12px;margin-top:2px">${sub}</div>` : ''}${rows.length ? `<div style="overflow-x:auto"><table style="margin-top:8px"><tr>${head.map((h, i) => `<th${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table></div>` : `<p class="muted" style="margin-top:8px">${empty || 'No data yet for this period.'}</p>`}</div>`;
+  }
+  async function visitors() {
+    const [d1, d2] = rangeDates();
+    const { data: v } = await q(sb.rpc('sz_visitor_stats', { d1, d2 }));
+    const K = v.kpi || {};
+    const days = []; for (let t = new Date(d1); day(t) <= d2; t = new Date(t.getTime() + 864e5)) days.push(day(t));
+    const byD = Object.fromEntries((v.daily || []).map((x) => [x.d, x]));
+    const mx = Math.max(1, ...days.map((d) => (byD[d] || {}).sessions || 0));
+    const live = v.live || { n: 0, pages: [] };
+    const link = (p) => `<a href="${esc(p)}" target="_blank" rel="noopener">${esc(p.length > 60 ? p.slice(0, 60) + '…' : p)}</a>`;
+    const TABS = [['overview', 'Overview'], ['where', 'Where from'], ['traffic', 'Traffic sources'], ['pages', 'Pages & products'], ['google', 'Google search'], ['live', 'Live & recent']];
+    let body = '';
+    if (vtab === 'overview') {
+      const funnel = [['Visits', K.sessions], ['Viewed a product', K.product_views], ['Added to cart', K.carts], ['Started checkout', K.checkouts], ['Ordered', K.purchases]];
+      body = `<div class="grid k4">
+        <div class="card kpi"><span>Visitors</span><b>${nf(K.visitors)}</b><small>${nf(K.sessions)} visits · ${nf(K.new)} new</small></div>
+        <div class="card kpi"><span>Page views</span><b>${nf(K.pageviews)}</b><small>${K.sessions ? (K.pageviews / K.sessions).toFixed(1) : '0'} per visit</small></div>
+        <div class="card kpi"><span>Time on site</span><b>${secs(K.avg_sec)}</b><small>average active time per visit</small></div>
+        <div class="card kpi"><span>Bounce rate</span><b>${K.sessions ? pct(K.bounce, K.sessions) : '–'}</b><small>left after one page, under 10s</small></div>
+        <div class="card kpi"><span>Added to cart</span><b>${nf(K.carts)}</b><small>${K.sessions ? pct(K.carts, K.sessions) : '0%'} of visits</small></div>
+        <div class="card kpi"><span>Checkouts</span><b>${nf(K.checkouts)}</b><small>${K.carts ? pct(K.checkouts, K.carts) : '0%'} of carts</small></div>
+        <div class="card kpi"><span>Orders from visits</span><b>${nf(K.purchases)}</b><small>${K.sessions ? pct(K.purchases, K.sessions) : '0%'} conversion</small></div>
+        <div class="card kpi"><span>Live now</span><b class="ok">${nf(live.n)}</b><small>${nf(K.bots)} bot visits left out</small></div></div>
+      <div class="card" style="margin-top:14px"><div class="row"><b>Visits by day</b><span class="sp"></span><span class="muted">hover a bar for details</span></div>
+        <div class="bars">${days.map((d) => { const x = byD[d] || { sessions: 0, orders: 0 }; return `<div style="height:${(x.sessions / mx) * 100}%" data-t="${d.slice(5)}: ${x.sessions} visits · ${x.orders} orders"></div>`; }).join('')}</div>
+        <div class="bar-x"><span>${d1.slice(5)}</span><span>${d2.slice(5)}</span></div></div>
+      <div class="grid k2" style="margin-top:14px">
+        <div class="card"><b>Shopping funnel</b><div style="margin-top:10px">${funnel.map(([l, n], i) => `<div style="margin:8px 0"><div class="row"><span class="sp">${l}</span><b style="font-weight:600">${nf(n)}</b><span class="muted" style="min-width:60px;text-align:right">${i && funnel[0][1] ? pct(n, funnel[0][1]) : ''}</span></div><div style="height:8px;background:#F1EBEC;border-radius:4px;margin-top:4px"><div style="height:8px;width:${funnel[0][1] ? (n / funnel[0][1]) * 100 : 0}%;background:var(--brand,#6D001A);border-radius:4px"></div></div></div>`).join('')}</div></div>
+        ${barList('Where visitors come from', v.channels || [], (r) => esc(r.k), (r) => r.n, (r) => r.buy ? r.buy + ' orders' : '')}
+        ${barList('Top countries', (v.countries || []).slice(0, 8), (r) => esc(r.k), (r) => r.n)}
+        ${barList('Top cities', (v.cities || []).slice(0, 8), (r) => esc(r.k), (r) => r.n)}
+      </div>`;
+    } else if (vtab === 'where') {
+      body = `<div class="grid k2">
+        ${barList('Countries', v.countries || [], (r) => esc(r.k), (r) => r.n, (r) => r.buy ? r.buy + ' orders' : '')}
+        ${barList('Cities', v.cities || [], (r) => esc(r.k), (r) => r.n, (r) => r.buy ? r.buy + ' orders' : '')}
+        ${barList('Devices', v.devices || [], (r) => esc(r.k), (r) => r.n)}
+        ${barList('New vs returning', v.newret || [], (r) => esc(r.k), (r) => r.n)}
+        ${barList('Browsers and apps', v.browsers || [], (r) => esc(r.k), (r) => r.n)}
+        ${barList('Phones and computers (system)', v.os || [], (r) => esc(r.k), (r) => r.n)}
+        ${barList('Time of day (India time)', (v.hours || []).map((h) => ({ k: String(h.h).padStart(2, '0') + ':00', n: h.n })), (r) => r.k, (r) => r.n)}
+      </div>`;
+    } else if (vtab === 'traffic') {
+      body = `<div class="grid k2">
+        ${barList('Channels', v.channels || [], (r) => esc(r.k), (r) => r.n, (r) => (r.cart ? r.cart + ' carts' : '') + (r.buy ? ' · ' + r.buy + ' orders' : ''))}
+        ${tbl('Sources', 'Website or utm_source that sent the visit', ['Source', 'Medium', 'Visits', 'Orders'], (v.sources || []).map((r) => [esc(r.k), esc(r.med || '–'), nf(r.n), nf(r.buy)]))}
+        ${tbl('Campaigns', 'From utm_campaign in your ad and social links', ['Campaign', 'Source / medium', 'Visits', 'Orders'], (v.campaigns || []).map((r) => [esc(r.k), esc([r.src, r.med].filter(Boolean).join(' / ')), nf(r.n), nf(r.buy)]), 'No tagged campaigns yet. Add ?utm_source=instagram&utm_medium=social&utm_campaign=name to your links.')}
+        ${tbl('Ad keywords', 'From utm_term in ad links', ['Keyword', 'Source', 'Visits'], (v.terms || []).map((r) => [esc(r.k), esc(r.src || ''), nf(r.n)]), 'No ad keywords yet.')}
+      </div>`;
+    } else if (vtab === 'pages') {
+      body = `<div class="grid k2">
+        ${tbl('Most viewed products', 'Product page views and add-to-cart clicks', ['Product', 'Views', 'Added to cart'], (v.products || []).map((r) => [r.slug ? `<a href="/products/${esc(r.slug)}" target="_blank" rel="noopener">${esc((r.title || r.pid).slice(0, 60))}</a>` : esc(r.pid), nf(r.views), nf(r.carts)]))}
+        ${tbl('What people searched on the site', '', ['Search', 'Times'], (v.searches || []).map((r) => [esc(r.k), nf(r.n)]))}
+        ${tbl('Landing pages', 'First page of each visit', ['Page', 'Visits', 'Bounced', 'Orders'], (v.landing || []).map((r) => [link(r.k), nf(r.n), pct(r.bounce, r.n), nf(r.buy)]))}
+        ${tbl('All pages', 'Page views', ['Page', 'Views'], (v.pages || []).map((r) => [link(r.k), nf(r.n)]))}
+      </div>`;
+    } else if (vtab === 'google') {
+      body = '<div id="gscbox"><div class="empty">Loading Google Search Console…</div></div>';
+    } else if (vtab === 'live') {
+      body = `<div class="grid k2">
+        <div class="card"><b>On the site now</b> <span class="muted">(last 5 minutes)</span><div style="margin-top:10px">${(live.pages || []).length ? live.pages.map((p) => `<div class="row" style="margin:6px 0"><span class="sp">${link(p.path || '/')}</span><span class="muted">${esc([p.city, p.country].filter(Boolean).join(', ') || 'Unknown')}</span></div>`).join('') : '<p class="muted">Nobody right now.</p>'}</div></div>
+        ${tbl('Latest activity', '', ['When', 'What', 'Page', 'From'], (v.recent || []).map((r) => [dt(r.at), esc({ page_view: 'Viewed page', product_view: 'Viewed product', add_to_cart: 'Added to cart', begin_checkout: 'Checkout', purchase: 'Ordered', search: 'Searched', whatsapp: 'WhatsApp', call: 'Call' }[r.ev] || r.ev), esc((r.path || '/').slice(0, 40)), esc([r.ch, r.city].filter(Boolean).join(' · '))]))}
+      </div>`;
+    }
+    $('#main').innerHTML = `<div class="row"><div><h1>Visitors & SEO</h1><p class="sub">${d1 === d2 ? d1 : d1 + ' to ' + d2} · India time · bots left out</p></div><div class="sp"></div>
+      <div class="tabs" id="rg">${[['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['month', 'This month'], ['90', '90 days']].map(([k, l]) => `<button data-r="${k}" class="${range === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="tabs" id="vt" style="margin:4px 0 14px;flex-wrap:wrap">${TABS.map(([k, l]) => `<button data-v="${k}" class="${vtab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}`;
+    $$('#rg button').forEach((b) => (b.onclick = () => { range = b.dataset.r; visitors().catch(fail); }));
+    $$('#vt button').forEach((b) => (b.onclick = () => { vtab = b.dataset.v; visitors().catch(fail); }));
+    if (vtab === 'google') loadGsc(d1, d2).catch((e) => { $('#gscbox').innerHTML = `<div class="card"><p class="bad">${esc(e.message)}</p></div>`; });
+  }
+  async function loadGsc(d1, d2) {
+    const { data: ses } = await sb.auth.getSession();
+    const back = (n) => day(Date.now() - n * 864e5);
+    const to = d2 > back(2) ? back(2) : d2, from = d1 > to ? to : d1;
+    const r = await fetch(GSC_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ access_token: ses.session.access_token, anon: CFG.key, from, to }) });
+    const g = await r.json().catch(() => ({}));
+    const box = $('#gscbox'); if (!box) return;
+    if (g.needs_access) { box.innerHTML = `<div class="card"><b>Search Console needs one more step</b><p>Add <code>${esc(g.sa_email)}</code> as a user (Restricted is enough) on the shopeiz.com property in Google Search Console → Settings → Users and permissions. Data shows here right after.</p></div>`; return; }
+    if (g.setup || g.error) { box.innerHTML = `<div class="card"><p class="bad">${esc(g.error || 'Search Console is not connected yet.')}</p></div>`; return; }
+    const sum = (k) => (g.dates || []).reduce((a, x) => a + x[k], 0);
+    const clicks = sum('clicks'), imp = sum('impressions');
+    const pos = imp ? (g.dates || []).reduce((a, x) => a + x.position * x.impressions, 0) / imp : 0;
+    const dmx = Math.max(1, ...(g.dates || []).map((x) => x.impressions));
+    const pg = (u) => { const p = String(u).replace(/^https?:\/\/(www\.)?shopeiz\.com/, '') || '/'; return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.length > 55 ? p.slice(0, 55) + '…' : p)}</a>`; };
+    box.innerHTML = `<p class="muted" style="margin:0 0 10px">From Google Search Console · ${from} to ${to} · Google's data runs 2–3 days behind.</p>
+      <div class="grid k4">
+        <div class="card kpi"><span>Clicks from Google</span><b>${nf(clicks)}</b><small>people who clicked through</small></div>
+        <div class="card kpi"><span>Impressions</span><b>${nf(imp)}</b><small>times shopeiz.com showed in results</small></div>
+        <div class="card kpi"><span>Click rate</span><b>${imp ? ((clicks / imp) * 100).toFixed(1) + '%' : '–'}</b><small>clicks ÷ impressions</small></div>
+        <div class="card kpi"><span>Average position</span><b>${pos ? pos.toFixed(1) : '–'}</b><small>1 = top of Google</small></div></div>
+      <div class="card" style="margin-top:14px"><div class="row"><b>Google impressions by day</b><span class="sp"></span><span class="muted">hover a bar</span></div>
+        <div class="bars">${(g.dates || []).map((x) => `<div style="height:${(x.impressions / dmx) * 100}%" data-t="${x.keys[0].slice(5)}: ${x.impressions} impressions · ${x.clicks} clicks · position ${(+x.position).toFixed(1)}"></div>`).join('')}</div></div>
+      <div class="grid k2" style="margin-top:14px">
+        ${tbl('Google keywords', 'What people searched before seeing Shopeiz', ['Keyword', 'Clicks', 'Impressions', 'Position'], (g.queries || []).map((x) => [esc(x.keys[0]), nf(x.clicks), nf(x.impressions), (+x.position).toFixed(1)]), 'No keywords yet. New sites usually start showing data within 1–2 weeks.')}
+        ${tbl('Pages in Google', 'Which pages people found', ['Page', 'Clicks', 'Impressions', 'Position'], (g.pages || []).map((x) => [pg(x.keys[0]), nf(x.clicks), nf(x.impressions), (+x.position).toFixed(1)]))}
+        ${tbl('Countries searching', '', ['Country', 'Clicks', 'Impressions'], (g.countries || []).map((x) => [esc(cname(x.keys[0])), nf(x.clicks), nf(x.impressions)]))}
+        ${tbl('Devices', '', ['Device', 'Clicks', 'Impressions'], (g.devices || []).map((x) => [esc(x.keys[0].toLowerCase()), nf(x.clicks), nf(x.impressions)]))}
+        ${tbl('Keyword → page', 'Which page ranks for which search', ['Keyword', 'Page', 'Impressions', 'Position'], (g.qp || []).map((x) => [esc(x.keys[0]), pg(x.keys[1]), nf(x.impressions), (+x.position).toFixed(1)]))}
+      </div>`;
   }
   async function dashboard() {
     const [d1, d2] = rangeDates();

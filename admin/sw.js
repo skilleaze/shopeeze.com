@@ -1,6 +1,6 @@
 /* Shopeiz Admin app shell. Live data (Supabase) is never cached. */
-const C = 'szadmin-v2';
-const SHELL = ['/admin', '/admin/admin.js?v=46', '/admin/icons/admin-192.png', '/assets/config.js', '/assets/fonts/WorkSans.woff'];
+const C = 'szadmin-v3';
+const SHELL = ['/admin', '/admin/admin.js?v=47', '/admin/icons/admin-192.png', '/assets/config.js', '/assets/fonts/WorkSans.woff'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
