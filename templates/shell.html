@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){try{var c=window.Capacitor,a=c&&c.isNativePlatform&&c.isNativePlatform();if(a||/[?&]app=1(&|$)/.test(location.search)||sessionStorage.getItem('sz_app')==='1'){document.documentElement.classList.add('in-app');sessionStorage.setItem('sz_app','1')}}catch(e){}})()</script>
 {{HEAD}}
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
@@ -1394,12 +1395,44 @@ button.nh-loc{background:none;border:0;padding:0;font:inherit;color:#fff;cursor:
 .rv-photos div,.rv-pics{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .rv-photos img{width:96px;height:96px;border-radius:8px;object-fit:cover;display:block}
 .rv-pics{margin:10px 0 6px}.rv-pics img{width:72px;height:72px;border-radius:8px;object-fit:cover;display:block}
+
+/* ---------- Inside the Shopeiz iPhone / Android app ---------- */
+.nh-back,.app-bar{display:none}
+html.in-app{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html.in-app body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior-y:none;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+html.in-app input,html.in-app textarea,html.in-app select,html.in-app [contenteditable]{-webkit-user-select:text;user-select:text}
+html.in-app body[data-view="product"]{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+html.in-app .nh{position:sticky;top:0;padding-top:env(safe-area-inset-top);background:var(--brand);box-shadow:0 1px 6px rgba(0,0,0,.12);transition:transform .25s ease}
+html.in-app .nh-top{background:var(--brand)}
+html.in-app .nh-row{display:flex;flex-wrap:wrap;align-items:center;padding:6px 12px 10px;gap:8px 10px;height:auto}
+html.in-app .nh-ic.only-m,html.in-app .nh-act,html.in-app .nh-cats,html.in-app .nh-promo,html.in-app footer.site{display:none!important}
+html.in-app body:not([data-view="home"]) .nh-back{display:flex;margin-left:-6px}
+html.in-app .nh-back .i{width:26px;height:26px;stroke-width:2.2}
+html.in-app .nh-logo{margin-right:auto}
+html.in-app .nh-logo span{font-size:24px}
+html.in-app .nh-logo svg{width:20px;height:23px}
+html.in-app .nh-loc-w{display:flex!important;margin-left:auto}
+html.in-app .nh-loc{display:flex!important;font-size:12px}
+html.in-app .nh .search{order:5;flex:1 1 100%;height:40px;border-radius:10px;padding:0 12px}
+/* scrolling down tucks the logo row away and keeps the search bar, like shopping apps do */
+html.in-app .nh.compact .nh-logo,html.in-app .nh.compact .nh-loc-w,html.in-app .nh.compact .nh-back{display:none!important}
+html.in-app .nh.compact .nh-row{padding-top:6px}
+/* bottom tab bar on every screen size inside the app */
+html.in-app .tabbar{display:grid!important;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid var(--bd);padding:6px 0 calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(16,22,40,.06)}
+html.in-app body[data-view="product"] .tabbar{display:none!important}
+html.in-app .sticky-buy{display:flex;transform:none!important;position:fixed;left:0;right:0;bottom:0;z-index:30}
+/* page loading bar */
+#app-load{position:fixed;left:0;top:env(safe-area-inset-top);height:3px;width:0;background:#fff;z-index:200;opacity:0;transition:width 8s cubic-bezier(.1,.7,.1,1),opacity .2s}
+html.in-app #app-load.on{width:85%;opacity:1}
+html.in-app main#app{min-height:60vh}
+html.in-app a,html.in-app button{touch-action:manipulation}
 </style>
 </head>
 <body data-view="{{VIEW}}">
 <header class="nh" id="hdr">
   <div class="nh-top"><div class="wrap2 nh-row">
     <button class="nh-ic only-m" data-act="menu" aria-label="Open menu"><svg class="i"><use href="#i-menu"/></svg></button>
+    <button class="nh-ic nh-back" type="button" data-app-back aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <a href="/" class="nh-logo" aria-label="Shopeiz home"><svg viewBox="0 0 206.04 235.47" aria-hidden="true"><use href="#mono"/></svg><span>Shopeiz</span></a>
     <span class="nh-loc-w only-d"><button class="nh-loc empty" data-pin="open" aria-label="Choose delivery PIN code"><svg class="i"><use href="#i-pin"/></svg><span><small>Deliver to</small><b data-pin-label>Select location</b></span><svg class="i dn"><use href="#i-down"/></svg></button></span>
     <form class="search" action="/search" role="search">
@@ -1448,6 +1481,7 @@ button.nh-loc{background:none;border:0;padding:0;font:inherit;color:#fff;cursor:
 </nav>
 <div class="sticky-buy" id="stickyBuy">{{STICKY}}</div>
 <div class="toast" id="toast" role="status"></div>
+<div id="app-load" aria-hidden="true"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>

@@ -855,3 +855,34 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   addEventListener('pagehide', flush);
   document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/wa\.me|whatsapp/i.test(h)) send('whatsapp'); else if (/^tel:/i.test(h)) send('call'); }, true);
 })();
+
+
+/* App feel (inside the Shopeiz app): back button, header that tucks away on scroll, loading bar, haptic taps, light status bar text. */
+(function () {
+  if (!document.documentElement.classList.contains('in-app')) return;
+  const Cap = window.Capacitor, P = (Cap && Cap.Plugins) || {};
+  try { P.StatusBar && P.StatusBar.setStyle({ style: 'DARK' }); } catch (e) {}
+  const tap = () => { try { P.Haptics && P.Haptics.impact({ style: 'LIGHT' }); } catch (e) {} };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-app-back]');
+    if (b) { e.preventDefault(); e.stopPropagation(); tap(); if (history.length > 1 && document.referrer && new URL(document.referrer).host === location.host) history.back(); else location.href = '/'; return; }
+    if (e.target.closest && e.target.closest('[data-act="add"],[data-act="buynow"],.tabbar a,.tabbar button')) tap();
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a && !a.target && !e.defaultPrevented && a.host === location.host && !a.getAttribute('href').startsWith('#') && a.pathname !== location.pathname) { const l = document.getElementById('app-load'); if (l) l.classList.add('on'); }
+  }, true);
+  addEventListener('pageshow', () => { const l = document.getElementById('app-load'); if (l) l.classList.remove('on'); });
+  addEventListener('submit', () => { const l = document.getElementById('app-load'); if (l) l.classList.add('on'); });
+  const h = document.getElementById('hdr');
+  if (h) {
+    let y = scrollY;
+    addEventListener('scroll', () => {
+      const n = scrollY;
+      if (n > 90 && n > y + 4) h.classList.add('compact');
+      else if (n < y - 4 || n < 40) h.classList.remove('compact');
+      y = n;
+    }, { passive: true });
+  }
+  // mark the current tab
+  const v = document.body.dataset.view, path = location.pathname;
+  document.querySelectorAll('.tabbar [data-tab]').forEach((t) => t.classList.toggle('on', (t.dataset.tab === 'home' && v === 'home') || (t.dataset.tab === 'deals' && path === '/deals') || (t.dataset.tab === 'account' && /^\/(account|login)/.test(path))));
+})();
