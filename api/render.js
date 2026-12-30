@@ -80,6 +80,14 @@ const ORG = {
   email: 'hello@shopeiz.com', founder: { '@type': 'Person', name: 'Safwan' }, parentOrganization: { '@type': 'Organization', name: 'The Eaze Group', url: 'https://www.theeazegroup.com/' },
 };
 const WEBSITE = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': SITE_ID, name: 'Shopeiz', alternateName: 'Shopeiz Online Shopping', url: SITE + '/', inLanguage: 'en-IN', publisher: { '@id': ORG_ID }, potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: SITE + '/search?q={search_term_string}' }, 'query-input': 'required name=search_term_string' } };
+/* Short meta description: whole sentences up to 160 chars, else cut at a word. */
+function shortDesc(t, max = 160) {
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '), cut.lastIndexOf('; '));
+  if (end >= 70) return cut.slice(0, end) + (cut[end] === ';' ? '.' : cut[end]);
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:]$/, '') + '…';
+}
 function webPage(type, path, name, description, extra = {}) {
   return Object.assign({ '@context': 'https://schema.org', '@type': type, '@id': SITE + path + '#webpage', url: SITE + path, name, description, inLanguage: 'en-IN', isPartOf: { '@id': SITE_ID }, publisher: { '@id': ORG_ID } }, extra);
 }
@@ -235,7 +243,7 @@ async function route(pathname, query) {
     const extra = b === 'returns' ? { mainEntity: Object.assign({ '@context': undefined }, RETURN_POLICY) } : b === 'about' ? { mainEntity: { '@id': ORG_ID } } : {};
     const ld = [webPage(type, url.help(b), h[0], V.helpText(h).slice(0, 500), extra), crumbLd([['Home', '/'], [h[0]]])];
     if (b === 'about') ld.unshift(ORG);
-    return { head: { title: `${h[0]} | Shopeiz`, description: V.helpText(h).slice(0, 300), canonical: url.help(b), ld }, main: V.vHelp(b) };
+    return { head: { title: `${h[0]} | Shopeiz`, description: shortDesc(V.helpText(h)), canonical: url.help(b), ld }, main: V.vHelp(b) };
   }
   const client = { cart: ['Cart', 'cart'], checkout: ['Checkout', 'checkout'], wishlist: ['Wishlist', 'wishlist'], 'order-confirmed': ['Order confirmed', 'done'] };
   if (client[a] && !b) return { head: { title: `${client[a][0]} | Shopeiz`, noindex: true, canonical: '/' + a }, main: '<div class="wrap" style="min-height:60vh"></div>', view: client[a][1] };

@@ -568,7 +568,7 @@
       ['Contact', `${esc(BIZ.name)}${BIZ.address ? ', ' + esc(BIZ.address) : ''} · <a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a> · ${esc(BIZ.phone)}`],
     ]]; },
   };
-  const helpText = (h) => (Array.isArray(h[1]) ? h[1].map((x) => x[1]).join(' ') : h[1]).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const helpText = (h) => (Array.isArray(h[1]) ? h[1].map((x) => x[1]).join(' ') : h[1]).replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([.,;:!?)])/g, '$1').trim();
   function vHelp(k) {
     const h = HELP[k];
     if (Array.isArray(h[1])) return `<div class="wrap"><div class="page-head">${crumbs([['Home', '/'], [h[0]]])}<h1>${h[0]}</h1></div><div class="legal">${h[1].map(([t, b]) => `${t ? `<h2>${t}</h2>` : ''}<p>${b}</p>`).join('')}</div></div>`;
