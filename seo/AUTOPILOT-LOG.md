@@ -3,7 +3,7 @@
 Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 
 ## Needs Muneez
-- Social: the Posteeze queue for SHOPEIZ ends 31 Dec 2026. Read the first-week drafts in seo/social-plan.md (1 to 9 Jan 2027) and say yes or give changes; nothing is scheduled until then.
+- Social (urgent, still open on 31 Dec): the Posteeze queue for SHOPEIZ ends today, 31 Dec 2026, so posting stops from 1 Jan until you approve. Read the first-week drafts in seo/social-plan.md (1 to 9 Jan 2027) and say yes or give changes; nothing is scheduled until then.
 - Approve the business listing text and list (sent in chat on 26 Dec 2026) before any listing is created.
 - Answer: is delivery outside India planned?
 
@@ -79,3 +79,6 @@ Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 - Still open for a later Wednesday: pages Google has not indexed needs Search Console in Muneez's browser. Needs Muneez unchanged (social first week before the queue ends 31 Dec, listing text, delivery outside India).
 - 2026-12-31 Thu daily feed check: live products 23,872 (seasonsway 9,935, deodap 8,235, baapstore 3,763, dropplier 1,938, own 1), same as 30 Dec. About 300 deodap products were updated by the supplier sync in the last 24 h (count unchanged). Index lists exactly 16 files = the 16 Merchant Center sources. All 16 files 200, valid XML (largest 3.90 MB), required fields present, prices in INR, no AVIF links, no duplicate ids; 22,509 items = live minus 1,363 AVIF-only, as expected. No checkpoint pages at 16 s spacing.
 - No problems, no fixes. lib/store.js still awaits the refresh. IndexNow: 302 changed product URLs sent (200).
+- 2026-12-31 Thu 07:45 scheduled run (guide + internal links): home, robots.txt, sitemap.xml, guide sitemap, llms.txt, /help/about, /guides, the 3 guides and /mangalore/kitchen-items all 200 in under 0.5 s; last publish 5b1683b was on main. No Later guide opened (earliest 25 Jan 2027).
+- Improved /guides/best-interior-designers-in-mangalore (822453d): Mangalore rain and humidity figures with source (IMD normals via Wikipedia: about 3,770 mm a year, over 1,100 mm in July), a monsoon question, FAQPage data, dateModified, and a new section linking to /mangalore/home-decor, /cleaning-products, /hand-tools. The 8 /<town>/home-decor pages now link back to the guide (option guide in lib/city-categories.js). Still one LIVEEZE link. Tested locally (one H1, no "undefined", valid JSON-LD), phone/desktop checked, live checked; 9 URLs sent to IndexNow (200).
+- Next Thursday: same treatment for another First guide (WhatsApp chatbot guide -> link from a related page). Rapid curls from this IP briefly got Vercel 403 checkpoint pages again (fine at 8 s spacing). Needs Muneez: social queue ends today.
