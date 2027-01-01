@@ -3,7 +3,7 @@
 Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 
 ## Needs Muneez
-- Social (urgent, still open on 31 Dec): the Posteeze queue for SHOPEIZ ends today, 31 Dec 2026, so posting stops from 1 Jan until you approve. Read the first-week drafts in seo/social-plan.md (1 to 9 Jan 2027) and say yes or give changes; nothing is scheduled until then.
+- Social (urgent, still open on 1 Jan 2027): the Posteeze queue for SHOPEIZ ended 31 Dec 2026, so no posts go out from 1 Jan until you approve. Read the first-week drafts in seo/social-plan.md (1 to 9 Jan 2027) and say yes or give changes; nothing is scheduled until then.
 - Approve the business listing text and list (sent in chat on 26 Dec 2026) before any listing is created.
 - Answer: is delivery outside India planned?
 
@@ -84,3 +84,6 @@ Read seo/AUTOPILOT.md first. Newest entries at the bottom. Three lines per run.
 - Next Thursday: same treatment for another First guide (WhatsApp chatbot guide -> link from a related page). Rapid curls from this IP briefly got Vercel 403 checkpoint pages again (fine at 8 s spacing). Needs Muneez: social queue ends today.
 - 2027-01-01 Fri daily feed check: live products 23,872 (seasonsway 9,935, deodap 8,235, baapstore 3,763, dropplier 1,938, own 1), same as 31 Dec; 0 products changed in the last 24 h. Index lists exactly 16 files = the 16 Merchant Center sources. All 16 files 200, valid XML (largest 3.90 MB), required fields present, prices in INR, no AVIF links, no duplicate ids; 22,509 items = live minus 1,363 AVIF-only, as expected. No checkpoint pages at 16 s spacing.
 - No problems, no fixes. lib/store.js still awaits the refresh (c405dd5 in place). IndexNow: nothing changed, 0 URLs sent.
+- 2027-01-01 Fri 07:45 scheduled run (add something real): home, robots.txt (10 user-agents, 2 sitemaps), sitemap.xml, guide sitemap, llms.txt, /help/about, /mangalore/kitchen-items and /mangalore/kids-toys all 200 in under 0.5 s; last publish 822453d was on main. /help/about already shows the live product count (23,872), so it needed nothing.
+- Added a true local tip with its source to the 3 most important Mangalore pages (fd8b275, option local in lib/city-categories.js): /mangalore/kitchen-items (3,770 mm rain, humidity over 80% June to August: airtight jars, dry steel tools), /mangalore/kids-toys (rain on about 29 of July's 31 days: indoor games), /mangalore/home-decor (about 85% humidity July and August: sealed, metal, glass or ceramic pieces). Figures re-checked today against the IMD table on Wikipedia (3,774 mm, July 1,160 mm on 29.4 days, 82 to 86%). No prices added. Tested locally (one H1, no "undefined", other towns unchanged), live 200, phone and desktop checked; 3 URLs sent to IndexNow (200).
+- Next Friday: add a sourced local tip to Udupi pages the same way (one town, max 3 pages). Needs Muneez: social posting stopped today until the first week in seo/social-plan.md is approved; listing text and the delivery question still open.
